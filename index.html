@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>CYBER TRACE — 放課後のなりすまし</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,sans-serif;color:#13263b;background:#091725;font-synthesis:none}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 70% 35%,#18374e,transparent 66%),#091725}
+.shell{min-height:100dvh;max-width:1040px;margin:auto;padding:32px;display:grid;grid-template-columns:1fr 400px;align-items:center;gap:72px}
+.brand{color:#f4f8fc}
+.wordmark{font-size:13px;letter-spacing:.24em;color:#a4eadb;font-weight:750}
+.brand h1{font-size:clamp(32px,5vw,56px);line-height:1.22;letter-spacing:-.055em;margin:20px 0}
+.brand p{color:#bbccda;line-height:1.8}
+.phone{height:min(795px,calc(100dvh - 64px));min-height:520px;background:#eef3f8;border:7px solid #24394c;border-radius:43px;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 28px 90px #0008,0 0 0 1px #64798d}
+.status{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;padding:12px 21px 8px;font-size:13px;font-weight:750;background:#f7faff}
+.island{height:22px;width:90px;background:#142333;border-radius:20px;justify-self:center}
+.signal{text-align:right;white-space:nowrap}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 15px;background:#f7faff;border-bottom:1px solid #d9e4ed;font-size:14px;font-weight:700}
+#content{overflow:auto;flex:1;padding:20px 17px;overscroll-behavior:contain}
+.screen{animation:arrive .26s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+h2{margin:0 0 10px;font-size:25px;line-height:1.28}
+h3{font-size:15px;margin:0 0 8px}
+p{line-height:1.65;margin:0 0 14px}
+.lead{color:#42576c;font-size:14px}
+.card,.notice{margin:12px 0;padding:15px;background:#fff;border:1px solid #dce6ef;border-radius:18px;overflow-wrap:anywhere}
+.card p,.notice p{margin:0;font-size:14px}
+.notice{border-left:4px solid #357b6f}
+.warning{border-left:4px solid #bc542d}
+.tag{font-size:12px;font-weight:750;color:#28675d;margin-bottom:6px}
+button{font:inherit;font-weight:650;cursor:pointer;border:0;min-height:46px;border-radius:13px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #087c69;outline-offset:3px}
+.action{width:100%;text-align:left;padding:11px 14px;margin-top:8px;background:#174b70;color:white}
+.secondary{background:#dce8f2;color:#173852}
+.action:disabled{opacity:.55;cursor:default}
+button:active:not(:disabled){transform:scale(.98)}
+.icon{width:42px;background:#e1edf5;color:#173852}
+.dock{display:flex;justify-content:center;padding:4px 0 8px;background:#f7faff}
+.dock button{min-height:40px;background:transparent;color:#25445e;padding:0 24px;font-size:13px}
+.grip{height:4px;width:100px;margin:0 auto 8px;border-radius:4px;background:#15263a}
+.wallpaper{background:linear-gradient(146deg,#d8f2ed,#dce7f7 56%,#dddbf0)}
+.clock{text-align:center;font-size:56px;letter-spacing:-.06em;font-weight:300;margin:8px 0 12px}
+.check{display:flex;align-items:center;gap:10px;padding:9px 0;min-height:44px}
+input{width:19px;height:19px;accent-color:#176959;flex:none}
+small{color:#51657a}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.metric{padding:12px;border-radius:13px;background:#fff;border:1px solid #dce6ef;font-size:12px}
+.metric strong{font-size:24px;display:block}
+ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
+@media(max-width:760px){
+.shell{display:block;padding:0;min-height:100dvh}
+.brand{display:none}
+.phone{width:min(100%,440px);margin:auto;height:100dvh;min-height:0;border:0;border-radius:0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transform:none!important}}
+
+#budget{margin-left:auto;color:#903a25;font-variant-numeric:tabular-nums;font-size:12px}
+.app-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0}
+.app-grid button{background:#fff;color:#173852;border:1px solid #c7d9e7;min-height:70px}
+.glyph{display:block;font-size:22px;color:#176959}
+.bubble{border-radius:4px 18px 18px 18px;background:#fff;margin:12px 24px 12px 0;padding:12px;font-size:15px}
+.sent{margin:12px 0 12px 24px;background:#c7f0df;border-radius:18px 4px 18px 18px}
+#banner{margin:0;padding:8px 15px;background:#ffe9dc;color:#762b17;font-size:13px}
+#banner:not(:empty){border-bottom:1px solid #eab8a0}
+#banner:empty{display:none}
+[hidden]{display:none!important}
+.purpose{width:min(100% - 40px,680px);margin:auto;padding:clamp(24px,6vw,52px);background:#f7faff;border-radius:28px;box-shadow:0 28px 90px #0006}
+.purpose-wrap{min-height:100dvh;display:grid;align-items:center;padding:22px 0}
+.purpose h1{font-size:clamp(26px,5vw,42px);line-height:1.25;margin:12px 0 20px}
+.purpose .wordmark{color:#28675d}
+.purpose .action{width:auto;padding-inline:22px}
+</style>
+</head>
+<body>
+<main class="purpose-wrap" id="purpose">
+  <article class="purpose">
+    <div class="wordmark">CYBER TRACE</div>
+    <h1>なぜ、情報漏洩を疑似体験するのか</h1>
+    <p>自分のアカウントから知らないメッセージが送られたとき、誰に知らせて、何を先に止めればいいでしょうか。情報が漏れると、自分だけでなく、メッセージを受け取った友だちにも被害が広がることがあります。</p>
+    <p>この体験では、架空のスマートフォンを操作し、自分が選んだ対処とその順番で、被害がどう変わるかを確かめます。最後のレポートを振り返り、実際に不審な通知を受け取ったとき、どう動くかを考えるための練習です。</p>
+    <p class="lead">登場人物やアカウントはすべて架空です。個人情報の入力はありません。</p>
+    <button class="action" id="begin" type="button">体験をはじめる</button>
+  </article>
+</main>
+<main class="shell" id="simulator" hidden>
+  <aside class="brand">
+    <div class="wordmark">CYBER TRACE</div>
+    <h1>放課後の<br>なりすまし</h1>
+    <p>「さっきのDM、ユウが送ったの？」<br>友だちからの一通で、放課後が変わる。</p>
+    <p>対処の順番で、被害と結末が変わる。</p>
+  </aside>
+  <section class="phone" aria-label="青空ユウの仮想スマートフォン">
+    <div class="status"><span id="time"></span><span class="island" aria-hidden="true"></span><span class="signal" aria-label="仮想端末">▮▮▮ ▰</span></div>
+    <header class="bar"><button class="icon" id="back" aria-label="端末ホーム">‹</button><span id="app-name"></span><span id="budget"></span></header>
+    <p id="banner" role="status"></p><div id="content"></div>
+    <footer><div class="dock"><button id="home">⌂ ホーム</button></div><div class="grip" aria-hidden="true"></div></footer>
+  </section>
+</main>
+<script>
+'use strict';
+const content = document.querySelector('#content');
+const banner = document.querySelector('#banner');
+const card = (title, text) => `<section class="card"><h3>${title}</h3><p>${text}</p></section>`;
+const bubble = (text, sent = false) => `<div class="bubble ${sent ? 'sent' : ''}">${text}</div>`;
+const scene = (app, title, body, actions = []) => ({app,title,body,actions});
+const link = (label, target) => ({label,target});
+const op = (label, cost, effect, target) => ({label,cost,effect,target});
+
+let state, current = 'intro', stack = [];
+
+function start() {
+  state = {
+    minutes:0, warned:false, session:true, sharing:true, changed:false, mfa:false,
+    restored:false, copied:false, opened:false, group:false, rerouted:false,
+    log:['16:42　友だち1人に不審なDMが届いた']
+  };
+  stack = ['lock'];
+  current = 'dm';
+  banner.textContent = '';
+  render();
+}
+
+function time() { return '16:' + String(42 + state.minutes).padStart(2,'0'); }
+
+const events = [
+  [2, () => state.sharing, 'copied', '配送先が追加で流出しました。'],
+  [3, () => !state.warned, 'opened', 'ミオが不審なリンクを開きました。'],
+  [4, () => state.session, 'group', '班のグループに不審なDMが届きました。'],
+  [6, () => state.copied, 'rerouted', '荷物の受け取り方法が置き配に変わりました。']
+];
+
+function operation(choice) {
+  const alerts = [];
+  for (let step = 0; step < choice.cost; step++) {
+    state.minutes++;
+    if (step === choice.cost - 1) {
+      choice.effect();
+      state.log.push(time() + '　' + choice.label);
+    }
+    for (const [minute, happens, key, message] of events) {
+      if (state.minutes === minute && happens()) {
+        state[key] = true;
+        state.log.push(time() + '　' + message);
+        alerts.push(message);
+      }
+    }
+  }
+  banner.textContent = alerts.join(' ');
+}
+
+const status = (active, yes, no) => active ? yes : no;
+const metrics = () => card('流出した架空データ', state.copied ? '氏名・メールアドレス・配送先' : '氏名・メールアドレス') +
+  card('友だち・グループへの影響', [
+    'ミオに不審なDMが1通届いた',
+    state.opened ? 'ミオがリンクを開いた' : state.warned && 'ミオに警告を送った',
+    state.group && '班のグループにも不審なDMが届いた'
+  ].filter(Boolean).join('<br>')) +
+  card('荷物への影響', state.rerouted ? status(state.restored,'置き配に変更された後、対面受け取りに復元','置き配に変更されたまま') : '対面受け取りのまま') +
+  card('終了時の状態', [
+    status(state.session,'未登録端末が利用中','未登録端末をログアウト済み'),
+    status(state.sharing,'共有権限が有効','共有権限を取り消し済み'),
+    '認証情報の更新 ' + status(state.changed,'済み','未実施'),
+    '多要素認証 ' + status(state.mfa,'有効','無効'),
+    '流出済みデータのコピーは残っています'
+  ].join('<br>'));
+
+const screens = {
+  intro: () => scene('CYBER TRACE','放課後のなりすまし',
+    '<p>友だちのスマホに、あなたの名前で知らないDMが届いた。広がる前に、何を止める？</p>' +
+    card('操作のしかた','アプリや履歴は好きな順で確認できます。警告の送信や設定変更には、物語の中で1〜2分かかります。読む間に時間は進みません。同じ時刻なら対処が先に反映されます。') +
+    '<p class="lead">登場人物・アカウント・荷物はすべて架空です。</p>',[{label:'ミオの通知を開く',run:start}]),
+  lock: () => scene('ロック画面','放課後','<div class="clock">16:42</div>' + card('ミオ　たった今','さっきのDM、ユウが送ったの？'),[link('ミオの通知を開く','dm'),link('ロックを解除','home')]),
+  home: () => scene('ホーム','青空ユウ',
+    `<div class="clock">${time()}</div><p class="lead">放課後 · 通知センターとアプリを開けます</p>`,
+    [link('▤ 通知','notices'),link('✉ メッセージ','messages'),link('◉ アカウント','account'),link('⚙ 設定','settings'),link('▣ 配送','delivery'),link('✓ 対応状況','summary')]),
+  notices: () => scene('通知センター','最近の通知',
+    card('16:42　ミオ','さっきのDM、ユウが送ったの？') +
+    card('16:41　アカウント','登録されていない端末がログインしました。') +
+    card('16:39　設定','配送確認サービスがプロフィールへのアクセスを開始しました。'),
+    [link('ミオとの会話','dm'),link('ログイン通知','login'),link('共有履歴','privacy')]),
+  messages: () => scene('メッセージ','受信箱',
+    card('ミオ',state.opened ? 'ごめん、リンク開いちゃった。' : 'さっきのDM、ユウが送ったの？') +
+    card('制作班',state.group ? 'ユウから全員に届いてる。これ何？' : 'レン：明日の提出、忘れないでね。'),
+    [link('ミオとの会話','dm'),link('制作班のグループ','group'),link('自分の送信履歴','sent')]),
+  dm: () => scene('メッセージ','ミオ',
+    bubble('さっきのDM、ユウが送ったの？') + bubble('「提出の確認だけお願い」って。今なら見られるけど。') +
+    (state.opened ? bubble('ごめん、リンク開いちゃった。何も入力してない。') : '') +
+    (state.warned ? bubble('私の送信じゃないよ。リンクは開かないで。',true) + bubble(state.opened ? 'わかった。もう閉じたよ。' : '了解。開かずに消しておくね。') : ''),
+    [...(!state.warned ? [op('「リンクを開かないで」と送る（1分）',1,()=>{state.warned=true;},'dm')] : []),link('問題のDMを確認','sent'),link('ホームへ','home')]),
+  sent: () => scene('メッセージ','送信履歴',
+    card('16:42　ミオ宛て','提出の確認だけお願い ［架空のリンク］') +
+    card('送信元の端末','未登録の端末 · 16:41にログイン') +
+    (state.group ? card('16:46　制作班宛て','同じ内容がグループに送られました。') : ''),
+    [link('送信元の端末を見る','devices'),link('制作班のグループ','group')]),
+  group: () => scene('メッセージ','制作班',
+    bubble('レン：明日の提出、忘れないでね。') +
+    (state.group ? bubble('ユウ：提出の確認だけお願い ［架空のリンク］') + bubble('レン：ユウから全員に届いてる。これ何？') : ''),
+    [link('送信履歴','sent'),link('受信箱','messages')]),
+  account: () => scene('アカウント','青空ユウ',
+    card('@aozora_demo','登録済みの端末 2台' + (state.session ? ' · 未登録 1台' : '')),
+    [link('ログイン履歴','login'),link('利用中の端末','devices'),link('認証情報','password'),link('多要素認証','mfa')]),
+  login: () => scene('アカウント','ログイン履歴',
+    card('16:41　未登録の端末',state.session ? '現在もログイン中。' : 'セッションを終了しました。') +
+    card('15:08　スマートフォン','この端末 · 青空ユウ'),
+    [link('利用中の端末','devices')]),
+  devices: () => scene('アカウント','利用中の端末',
+    card('スマートフォン','この端末') + card('Windows PC','登録済み') +
+    card('未登録の端末',state.session ? '利用中 · 送信履歴に記録あり' : 'ログアウト済み'),
+    [link('未登録端末の詳細','session')]),
+  session: () => scene('アカウント','未登録端末の詳細',
+    card('16:41　セッション',state.session ? 'この端末はまだアカウントを使えます。ログアウトすると今の利用を止められます。' : 'この端末の利用は停止しました。'),
+    [...(state.session ? [op('未登録端末をログアウト（2分）',2,()=>{state.session=false;},'session')] : []),link('認証情報を確認','password')]),
+  settings: () => scene('設定','プライバシーとセキュリティ',
+    card('プロフィールの共有',state.sharing ? '許可中のサービスが1件あります。' : '許可中のサービスはありません。'),
+    [link('共有履歴','privacy'),link('認証情報','password'),link('多要素認証','mfa')]),
+  privacy: () => scene('設定','共有履歴',
+    card('16:39　配送確認サービス','氏名・メールアドレスのコピーが作成されました。' + (state.copied ? '配送先も取得されました。' : '配送先はまだ取得されていません。')),
+    [link('配送確認サービスの権限','permission')]),
+  permission: () => scene('設定','配送確認サービス',
+    card('プロフィールへのアクセス',state.sharing ? '許可中。権限を取り消すと追加アクセスを止められます。' : '共有権限は無効です。'),
+    state.sharing ? [op('共有権限を取り消す（1分）',1,()=>{state.sharing=false;},'permission')] : [link('対応状況','summary')]),
+  password: () => scene('アカウント','認証情報',
+    card('更新状況',state.changed ? '架空の認証情報を更新しました。' : '今後のログインに使う架空の認証情報を更新できます。現在の端末セッションは端末一覧から終了できます。'),
+    [...(!state.changed ? [op('架空の認証情報を更新（1分）',1,()=>{state.changed=true;},'password')] : []),link('多要素認証','mfa')]),
+  mfa: () => scene('アカウント','多要素認証',
+    card('追加の本人確認',state.mfa ? '有効。今後のログインに本人確認が必要です。' : '無効。登録済み端末で本人確認できるようにします。'),
+    !state.mfa ? [op('多要素認証を有効化（1分）',1,()=>{state.mfa=true;},'mfa')] : [link('対応状況','summary')]),
+  delivery: () => scene('配送アプリ','注文 DEMO-204',
+    card('荷物は配達中',state.rerouted && !state.restored ? '受け取り方法が置き配に変更されました。' : '対面で受け取り · デモ地区 A'),
+    [link('受け取り方法','parcel')]),
+  parcel: () => scene('配送アプリ','受け取り方法',
+    card('現在の設定',state.rerouted && !state.restored ? '置き配 · 16:48に変更' : '対面で受け取り'),
+    state.rerouted && !state.restored ? [op('対面での受け取りに戻す（1分）',1,()=>{state.restored=true;},'parcel')] : [link('対応状況','summary')]),
+  summary: () => scene('対応状況','いま残っている問題', metrics() +
+    ((!state.copied || state.minutes >= 6) ? '' : '<p class="lead">配送先のコピーが残っており、配送設定に影響する可能性があります。</p>'),
+    [link('ホームへ戻る','home'),link('結果を確定する','finish')]),
+  finish: () => scene('対応状況','この時点で体験を終了しますか？',
+    '<p>現在の被害と対処がレポートに記録されます。対応が残っている場合は、ホームに戻って続けられます。</p>',
+    [link('対応を続ける','home'),link('被害レポートを開く','report')]),
+  report: () => scene('被害レポート', state.opened || state.group || state.rerouted
+    ? '被害の通知が届いた' : state.copied || state.sharing || state.session
+    ? 'まだ残っている被害がある' : '拡大前に食い止めた',
+    metrics() + card('時間と対処の記録','<ol>' + state.log.map(entry => '<li>' + entry + '</li>').join('') + '</ol>') +
+    card('振り返り','共有の取り消しは追加の情報取得を止め、端末のログアウトは利用中のセッションを終了します。友だちへの警告も、リンクを開く前に届ける必要があります。'),
+    [{label:'別の順番でやり直す',run:start}])
+};
+
+function navigate(target) {
+  if (target !== current) {
+    stack.push(current);
+    current = target;
+  }
+  banner.textContent = '';
+  render();
+}
+
+function render() {
+  const view = screens[current]();
+  document.querySelector('#time').textContent = state ? time() : '16:42';
+  document.querySelector('#app-name').textContent = view.app;
+  document.querySelector('#budget').textContent = state && current !== 'report' ? '発生から ' + state.minutes + ' 分' : '';
+  const terminal = current === 'intro' || current === 'report';
+  document.querySelector('#back').hidden = terminal || !stack.length;
+  document.querySelector('#home').hidden = terminal || current === 'home';
+  content.classList.toggle('wallpaper', ['home','intro','lock'].includes(current));
+  content.innerHTML = `<div class="screen"><h2 tabindex="-1">${view.title}</h2>${view.body}<div class="actions ${current === 'home' ? 'app-grid' : ''}"></div></div>`;
+  for (const choice of view.actions) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'action' + (choice.cost || choice.run ? '' : ' secondary');
+    button.textContent = choice.label;
+    button.addEventListener('click', () => {
+      if (choice.run) return choice.run();
+      if (!choice.cost) return navigate(choice.target);
+      operation(choice);
+      current = choice.target;
+      render();
+    });
+    content.querySelector('.actions').append(button);
+  }
+  content.scrollTop = 0;
+  content.querySelector('h2').focus({preventScroll:true});
+}
+document.querySelector('#back').setAttribute('aria-label','前の画面');
+document.querySelector('#back').addEventListener('click', () => {
+  if (!stack.length) return;
+  current = stack.pop();
+  banner.textContent = '';
+  render();
+});
+document.querySelector('#home').addEventListener('click', () => navigate('home'));
+document.querySelector('#begin').addEventListener('click', () => {
+  document.querySelector('#purpose').hidden = true;
+  document.querySelector('#simulator').hidden = false;
+  render();
+});
+</script>
+</body>
+</html>
