@@ -118,12 +118,5 @@ const gameScreens = {
     ]),
   summary: () => scene('対応状況','いま、どうなっている？',
     gameReport() + card('チーム練習',gameLobbyStatus()),
-    [link('ソラとの会話','dm'),link('チームチャット','group'),link('結果を確定する','finish')]),
-  report: () => scene('被害レポート',
-    state.teamJoined ? '練習は延期になった' : gameIncidentOpen() ? 'まだ対応が残っている' :
-    state.opened ? 'ソラを連れ戻した' : 'いつものロビーに全員集合',
-    card('チーム練習',gameLobbyStatus()) + gameReport() +
-    card('時間と対処の記録',timeline()) +
-    card('振り返り','表示名は本物に見えても、集合先や送信元は公式ロビーと端末の履歴で照合できます。一人に連絡してもチーム全体には届かないため、誰に案内を送るかも重要です。'),
-    [{label:'別の順番でやり直す',run:start},{label:'別のシナリオを選ぶ',run:showPicker}])
+    [link('ソラとの会話','dm'),link('チームチャット','group'),link('最初の対応を確認する','finish')])
 };

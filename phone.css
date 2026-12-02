@@ -1,0 +1,455 @@
+/* 仮想端末の外装、ロック画面、アプリの表示。 */
+.phone {
+  --ink: #161b23;
+  --muted-ink: #596473;
+  --accent: #004fc4;
+  --accent-soft: #edf4ff;
+  --chrome: #f7f8fa;
+  --line: #dde1e7;
+  --wallpaper-shade: linear-gradient(175deg,#0e192d2b,#091524b0 62%,#08121c 98%);
+  width: 100%;
+  height: min(850px, calc(100dvh - 36px));
+  min-height: 540px;
+  border: 8px solid #101217;
+  border-radius: 47px;
+  background: var(--chrome);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px #747886, 0 0 0 3px #252c3a, 0 28px 94px #02060bbd;
+}
+.phone[data-scenario="album"] {
+  --accent: #0a654f;
+  --accent-soft: #e7f6ef;
+}
+.phone[data-scenario="game"] {
+  --accent: #532ab3;
+  --accent-soft: #f1ecff;
+}
+.phone[data-view] .status {
+  position: relative;
+  grid-template-columns: 1fr minmax(60px, 1fr) 1fr;
+  flex: none;
+  min-height: 37px;
+  padding: 8px 17px 3px;
+  background: var(--chrome);
+  color: var(--ink);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+  z-index: 2;
+}
+.phone .island {
+  position: relative;
+  height: 18px;
+  width: 72px;
+  box-shadow: inset 0 1px 1px #ffffff22;
+  background: #080a0d;
+}
+.phone .island::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  background: radial-gradient(circle at 38% 38%, #406279, #172737 44%, #0b1118 66%);
+  border-radius: 50%;
+}
+.phone .signal { gap: 7px; }
+.phone .bars i { width: 2.5px; }
+.phone[data-view] .bar {
+  min-height: 49px;
+  padding: 3px 12px 6px;
+  gap: 9px;
+  flex: none;
+  background: var(--chrome);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.phone .bar #back {
+  width: 45px;
+  flex: none;
+  margin: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 27px;
+  line-height: 1;
+}
+.phone #app-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.phone #budget {
+  background: #e8ebef;
+  color: #4d3940;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.phone #budget:empty { display: none; }
+.phone #content {
+  min-height: 0;
+  padding: 15px 14px 19px;
+  scrollbar-width: thin;
+  scrollbar-color: #bcc6d1 transparent;
+  overflow-wrap: anywhere;
+}
+.phone .screen > h2 {
+  margin: 4px 2px 11px;
+  font-size: clamp(22px, 5.5vw, 27px);
+  letter-spacing: -.025em;
+  line-height: 1.25;
+}
+.phone .screen-body > p {
+  margin-right: 3px;
+  margin-left: 3px;
+}
+.phone .screen .card {
+  border-radius: 16px;
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  padding: 13px 14px;
+}
+.phone .card h3 {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+  margin-bottom: 5px;
+}
+.phone .card p { color: var(--muted-ink); }
+.phone .actions { margin-top: 14px; }
+.phone .actions .action {
+  position: relative;
+  min-height: 45px;
+  padding: 10px 12px;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid transparent;
+  text-wrap: pretty;
+  font-size: 14px;
+}
+.phone .actions .action.secondary {
+  color: var(--accent);
+  background: #fff;
+  border-color: var(--line);
+}
+.phone .actions .cost {
+  color: var(--accent);
+  background: #fff;
+  border-radius: 7px;
+  font-weight: 750;
+}
+.phone #banner {
+  position: relative;
+  padding: 11px 31px 11px 34px;
+  background: #fff0ec;
+  color: #8b3324;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.phone #banner::before {
+  content: "!";
+  position: absolute;
+  top: 13px;
+  left: 12px;
+  width: 15px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #fff;
+  background: #8b3324;
+  text-align: center;
+  line-height: 15px;
+}
+.phone #banner:not([hidden])::after {
+  position: absolute;
+  inset-block: 0;
+  right: 12px;
+  height: 17px;
+  line-height: 17px;
+  margin-block: auto;
+}
+.phone footer {
+  flex: none;
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid var(--line);
+  background: var(--chrome);
+  color: var(--ink);
+}
+.phone .dock {
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  background: transparent;
+}
+.phone .dock button {
+  min-height: 43px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  color: var(--muted-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+.phone .dock #home {
+  background: transparent;
+  color: var(--ink);
+}
+.phone .dock #home::before {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 2px auto 3px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+.phone .dock button:hover { background: var(--accent-soft); }
+.phone .grip {
+  width: min(31%, 119px);
+  height: 4px;
+  margin-bottom: 7px;
+  background: #1f2630;
+}
+
+/* 端末の壁紙をステータスバーとホーム操作の後ろまで表示する。 */
+.phone:is([data-view="home"], [data-view="lock"]) {
+  background: var(--wallpaper-shade), var(--wallpaper) center 38% / cover;
+  color: #fff;
+}
+.phone:is([data-view="home"], [data-view="lock"]) :is(.status,.bar,footer) {
+  color: #fff;
+  background: transparent;
+  border-color: transparent;
+}
+.phone:is([data-view="home"], [data-view="lock"]) .bar #back { color: #fff; }
+.phone:is([data-view="home"], [data-view="lock"]) #budget {
+  color: #fff;
+  background: #0a111d9e;
+}
+.phone[data-view] #content.wallpaper { background: transparent; }
+.phone:is([data-view="home"], [data-view="lock"]) .dock button,
+.phone:is([data-view="home"], [data-view="lock"]) .dock #home {
+  color: #f3f8ff;
+  background: #172334c9;
+}
+.phone:is([data-view="home"], [data-view="lock"]) .dock button:hover { background: #263349; }
+.phone:is([data-view="home"], [data-view="lock"]) .grip { background: #f4f7ff; }
+.phone[data-view="lock"] .screen h2 {
+  margin-top: 13px;
+  color: #f1f7ff;
+  letter-spacing: .045em;
+  font-size: 13px;
+  text-shadow: 0 1px 6px #030812;
+}
+.phone[data-view="lock"] .clock {
+  margin: 1px 0 23px;
+  font-size: clamp(65px, 16vw, 91px);
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+  letter-spacing: -.065em;
+  text-shadow: 0 2px 20px #091019b5;
+}
+.phone[data-view="lock"] .actions > .action.secondary {
+  background: #172334c9;
+  border-color: #ffffff30;
+  color: #fff;
+}
+.phone .notification {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 4px 9px;
+  margin: 7px 0;
+  padding: 11px 12px;
+  color: #182432;
+  background: #f9fbff;
+  border: 1px solid #dce3eb;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.phone[data-view="lock"] .notification {
+  background: #f7faffef;
+  border-color: #ffffff9c;
+  backdrop-filter: blur(14px);
+}
+.phone .notification::before {
+  content: "";
+  grid-row: span 3;
+  align-self: start;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at center,#fff 0 32%,transparent 34%),linear-gradient(145deg,#61d3a2,#14855b);
+}
+.phone .notification-sender {
+  color: #354458;
+  font-weight: 760;
+  font-size: 12px;
+}
+.phone .notification small { color: #4b5b6f; }
+.phone[data-view="home"] #content { padding-top: 24px; }
+.phone[data-view="home"] .screen h2 {
+  color: #f7fbff;
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px 8px #000;
+}
+.phone .actions.app-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 19px 6px;
+  margin-top: 26px;
+}
+.phone .app-grid .app-icon {
+  color: #fff;
+  background: transparent;
+  text-shadow: 0 1px 4px #000c;
+  border-radius: 14px;
+  padding: 5px 0;
+}
+.phone .app-symbol {
+  width: clamp(49px, 13vw, 60px);
+  height: clamp(49px, 13vw, 60px);
+  border-radius: 16px;
+  text-shadow: none;
+}
+.phone .app-grid button:hover { background: #ffffff17; }
+
+/* チャット、通知一覧、端末設定で表示の密度を変える。 */
+.phone:is([data-view="dm"],[data-view="group"],[data-view="messages"],[data-view="sent"]) {
+  --chrome: #f9fbff;
+}
+.phone:is([data-view="dm"],[data-view="group"],[data-recovery="true"][data-app="メッセージ"]) #content { background: #fcfdff; }
+.phone:is([data-view="dm"],[data-view="group"]) .screen > h2 {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 2px 0 12px;
+  margin-bottom: 11px;
+  border-bottom: 1px solid #e9edf4;
+  font-size: 15px;
+  text-align: center;
+}
+.phone:is([data-view="dm"],[data-view="group"]) .screen > h2::before {
+  content: "";
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 39%, #f9fbff 0 16%, transparent 17%), radial-gradient(ellipse at 50% 91%, #f9fbff 0 34%, transparent 35%), linear-gradient(145deg,#b2c5e5,#60799d);
+}
+.phone .bubble {
+  position: relative;
+  padding: 10px 12px;
+  margin: 8px auto 8px 0;
+  max-width: 88%;
+  border-radius: 16px 16px 16px 5px;
+  color: #171e28;
+  background: #eceff4;
+  line-height: 1.58;
+}
+.phone .bubble.sent {
+  color: #fff;
+  margin: 8px 0 8px auto;
+  border-radius: 16px 16px 5px 16px;
+  background: var(--accent);
+}
+.phone .chat-stamp { font-size: 12px; }
+.phone:is([data-view="dm"],[data-view="group"]) .actions {
+  position: relative;
+  margin-top: 17px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.phone:is([data-view="settings"],[data-view="privacy"],[data-view="permission"],[data-view="account"],[data-view="login"],[data-view="devices"],[data-view="session"],[data-view="password"],[data-view="mfa"],[data-app="設定"],[data-app="アカウント"]) {
+  --chrome: #f2f4f8;
+}
+.phone:is([data-view="settings"],[data-view="privacy"],[data-view="account"],[data-view="login"],[data-view="devices"],[data-app="設定"],[data-app="アカウント"]) .actions:has(.secondary) {
+  display: grid;
+  gap: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.phone:is([data-view="settings"],[data-view="privacy"],[data-view="account"],[data-view="login"],[data-view="devices"],[data-app="設定"],[data-app="アカウント"]) .actions:has(.secondary) .action.secondary {
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid #e8edf2;
+  padding: 12px 30px 12px 14px;
+}
+.phone:is([data-view="settings"],[data-view="privacy"],[data-view="account"],[data-view="login"],[data-view="devices"],[data-app="設定"],[data-app="アカウント"]) .actions:has(.secondary) .action.timed {
+  width: calc(100% - 14px);
+  margin: 7px;
+}
+.phone:is([data-view="settings"],[data-view="privacy"],[data-view="account"],[data-view="login"],[data-view="devices"],[data-app="設定"],[data-app="アカウント"]) .actions .action.secondary::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 15px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid #798291;
+  border-right: 2px solid #798291;
+  rotate: 45deg;
+  margin-block: auto;
+}
+.phone:is([data-view="settings"],[data-view="privacy"],[data-view="account"],[data-view="login"],[data-view="devices"],[data-app="設定"],[data-app="アカウント"]) .actions .action.secondary:last-child { border-bottom: 0; }
+.phone[data-view="notices"] .notification { box-shadow: none; }
+
+@media (min-width: 761px) {
+  .shell { padding-block: 18px; }
+}
+@media (max-width: 760px) {
+  .phone {
+    width: min(100%,440px);
+    min-height: 0;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .phone[data-view] .status { padding-top: max(8px,env(safe-area-inset-top)); }
+  .phone footer { padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone .screen { animation: none; }
+}
+
+.phone[data-recovery="true"] #budget {
+  color: #69410e;
+  background: #ffefcc;
+}
+.phone[data-recovery="true"] .episode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  margin: 4px 0 10px;
+  padding: 5px 9px;
+  color: #703825;
+  background: #fff0e8;
+  border: 1px solid #f4c9b9;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.phone[data-recovery="true"] .episode::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #b5442e;
+}
+.phone button:focus-visible {
+  outline: 3px solid #3180d7;
+  outline-offset: -3px;
+}
+.phone:is([data-view="home"], [data-view="lock"]) button:focus-visible {
+  outline-color: #fff;
+}

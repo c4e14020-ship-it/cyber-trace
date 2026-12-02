@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <title>CYBER TRACE — 情報漏洩シミュレーション</title>
 <style>
@@ -147,6 +147,8 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
 .dock #home{background:#e3eaf3;font-weight:750}
 @media(max-width:760px){.phone{border:0;box-shadow:none}.phone .status{padding-top:max(12px,env(safe-area-inset-top))}}
 </style>
+<link rel="stylesheet" href="phone.css">
+<link rel="stylesheet" href="report.css">
 </head>
 <body>
 <main class="purpose-wrap" id="purpose">
@@ -188,7 +190,42 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
     </div><div class="grip" aria-hidden="true"></div></footer>
   </section>
 </main>
+<main id="report-page" class="report-page" hidden>
+  <div class="report-shell">
+    <header class="report-top">
+      <span class="wordmark">CYBER TRACE</span>
+      <span id="report-scenario"></span>
+    </header>
+    <div class="report-hero">
+      <div>
+        <p class="report-kicker">体験後の被害レポート</p>
+        <h1 id="report-title" tabindex="-1"></h1>
+        <p class="report-lead" id="report-summary"></p>
+      </div>
+      <img class="report-image" id="report-image" alt="" width="512" height="1024">
+    </div>
+    <div class="report-grid">
+      <section class="report-panel" aria-labelledby="first-response">
+        <h2 id="first-response">最初の対応を終えた時点</h2>
+        <div id="report-initial"></div>
+      </section>
+      <section class="report-panel" aria-labelledby="later-response">
+        <h2 id="later-response">その後に起きたこと</h2>
+        <div id="report-aftermath"></div>
+      </section>
+    </div>
+    <section class="report-panel report-timeline" aria-labelledby="report-history-label">
+      <h2 id="report-history-label">通知と対応の記録</h2>
+      <div id="report-history"></div>
+    </section>
+    <div class="report-actions">
+      <button class="action" type="button" id="report-retry">別の順番でやり直す</button>
+      <button class="action secondary" type="button" id="report-themes">別のシナリオを選ぶ</button>
+    </div>
+  </div>
+</main>
 <script src="scenarios.js"></script>
+<script src="aftermath.js"></script>
 <script src="game.js"></script>
 <script>
 'use strict';
@@ -203,6 +240,7 @@ const op = (label, cost, effect, target) => ({label,cost,effect,target});
 const purpose = document.querySelector('#purpose');
 const picker = document.querySelector('#theme-picker');
 const simulator = document.querySelector('#simulator');
+const reportPage = document.querySelector('#report-page');
 let scenario, state, current = 'intro', stack = [];
 let sound = true;
 let audio;
@@ -251,6 +289,7 @@ function selectScenario(choice) {
   image.src = photo(choice);
   image.alt = choice.alt;
   picker.hidden = true;
+  reportPage.hidden = true;
   simulator.hidden = false;
   window.scrollTo(0, 0);
   render();
@@ -259,6 +298,7 @@ function selectScenario(choice) {
 function showPicker() {
   purpose.hidden = true;
   simulator.hidden = true;
+  reportPage.hidden = true;
   picker.hidden = false;
   window.scrollTo(0, 0);
   picker.querySelector('h1').focus({preventScroll:true});
@@ -269,10 +309,13 @@ function start() {
     minutes:0, warned:false, session:true, sharing:true, changed:false, mfa:false,
     restored:false, copied:false, opened:false, group:false, rerouted:false,
     teamWarned:false, teamJoined:false, reported:false, clues:new Set(), notifications:[], unread:0,
-    log:[scenario.time + '　' + scenario.report[0]]
+    aftermath:null, log:[scenario.time + '　' + scenario.report[0]]
   };
   stack = [];
   current = 'lock';
+  reportPage.hidden = true;
+  simulator.hidden = false;
+  window.scrollTo(0, 0);
   banner.textContent = '';
   banner.hidden = true;
   document.querySelector('#incident-live').textContent = '';
@@ -304,6 +347,24 @@ function incident(message, target) {
   return message;
 }
 
+function incidentsDue() {
+  const alerts = [];
+  if (scenario.id === 'game') {
+    gameEvents.forEach(([minute, condition, effect], i) => {
+      if (state.minutes === minute && condition()) {
+        alerts.push(incident(effect(), ['dm','group','privacy','group'][i]));
+      }
+    });
+  } else {
+    events.forEach(([happens, key], i) => {
+      if (state.minutes !== scenario.minutes[i] || !happens()) return;
+      state[key] = true;
+      alerts.push(incident(scenario.alerts[i], ['privacy','dm','group','delivery'][i]));
+    });
+  }
+  return alerts;
+}
+
 function operation(choice) {
   const alerts = [];
   for (let step = 0; step < choice.cost; step++) {
@@ -312,19 +373,7 @@ function operation(choice) {
       choice.effect();
       state.log.push(time(state.minutes) + '　' + choice.label);
     }
-    if (scenario.id === 'game') {
-      gameEvents.forEach(([minute, condition, effect], i) => {
-        if (state.minutes === minute && condition()) {
-          alerts.push(incident(effect(), ['dm','group','privacy','group'][i]));
-        }
-      });
-    } else {
-      events.forEach(([happens, key], i) => {
-        if (state.minutes !== scenario.minutes[i] || !happens()) return;
-        state[key] = true;
-        alerts.push(incident(scenario.alerts[i], ['privacy','dm','group','delivery'][i]));
-      });
-    }
+    alerts.push(...incidentsDue());
   }
   banner.textContent = alerts.join(' ');
   document.querySelector('#incident-live').textContent = banner.textContent;
@@ -342,7 +391,7 @@ const metrics = () => card('流出した架空データ', state.copied ? scenari
   card(scenario.consequence.issue, state.rerouted
     ? status(state.restored, scenario.consequence.restored, scenario.consequence.changed)
     : scenario.consequence.initial) +
-  card('終了時の状態', [
+  card('アカウントと共有の状態', [
     status(state.session,'未登録端末が利用中','未登録端末をログアウト済み'),
     status(state.sharing,'共有権限が有効','共有権限を取り消し済み'),
     '認証情報の更新 ' + status(state.changed,'済み','未実施'),
@@ -354,7 +403,7 @@ const metrics = () => card('流出した架空データ', state.copied ? scenari
 const screens = {
   intro: () => scene('CYBER TRACE', scenario.title,
     storyPhoto('') + '<p>' + scenario.intro + '</p>' +
-    card('操作のしかた','通知や履歴は自由に見られます。「＋1分」「＋2分」が付いた操作だけ、作中の時間が進みます。'),
+    card('操作のしかた','通知や履歴は自由に見られます。「＋1分」「＋2分」が付いた操作だけ、作中の時間が進みます。対処を確認するには、ホームから「対応状況」を開きます。'),
     [{label:'スマホを開く', run:start}]),
   lock: () => scene('ロック画面','新着通知',
     '<div class="clock">' + time(state.minutes) + '</div>',
@@ -438,17 +487,107 @@ const screens = {
       : [link('対応状況','summary')]),
   summary: () => scene('対応状況','いま残っている問題', metrics() +
     (state.copied && state.minutes < scenario.minutes[3] ? '<p class="lead">' + scenario.consequence.pending + '</p>' : ''),
-    [link('ホームへ戻る','home'),link('結果を確定する','finish')]),
-  finish: () => scene('対応状況','この時点で体験を終了しますか？',
-    '<p>現在の被害と対処がレポートに記録されます。対応が残っている場合は、ホームに戻って続けられます。</p>',
-    [link('対応を続ける','home'),link('被害レポートを開く','report')]),
-  report: () => scene('被害レポート', state.opened || state.group || state.rerouted
-    ? '被害の通知が届いた' : state.copied || state.sharing || state.session || !state.warned
-    ? 'まだ残っている被害がある' : '拡大前に食い止めた',
-    metrics() + card('時間と対処の記録',timeline()) +
-    card('振り返り',scenario.takeaway),
-    [{label:'別の順番でやり直す',run:start}, {label:'別のシナリオを選ぶ',run:showPicker}])
+    [link('ホームへ戻る','home'),link('最初の対応を確認する','finish')]),
+  finish: () => scene('対応状況','最初の対応を確認する',
+    card('ここまでの対応','まだ調べたい通知や設定があれば、ホームに戻れます。次の場面に進むと、数分後に届いた通知を確認します。被害を受けた人への連絡や復旧は、そこから始まります。'),
+    [{label:'その後の通知を確認する',run:beginAftermath},link('最初の対応に戻る','home')])
+
 };
+
+function beginAftermath() {
+  state.log.push(time(state.minutes) + '　最初の対応を確認');
+  // 次の場面までに生じた被害を、時刻順に記録する。
+  const end = scenario.id === 'game' ? 5 : scenario.minutes.at(-1);
+  while (state.minutes < end) {
+    state.minutes++;
+    incidentsDue();
+  }
+  state.aftermath = {
+    decisions: [],
+    initial: scenario.id === 'game' ? card('チーム練習',gameLobbyStatus()) + gameReport() : metrics(),
+    step: 0,
+    reaction: '',
+    notices: []
+  };
+  state.log.push(time(state.minutes) + '　その後の被害の調査を開始');
+  stack = [];
+  banner.hidden = true;
+  current = 'aftermath-start';
+  render();
+  playSound(true);
+}
+
+function nextAftermath(step, option, cost) {
+  const chapter = state.aftermath;
+  const reaction = option.result(state, chapter.decisions);
+  chapter.decisions.push(option.id);
+  state.minutes += cost;
+  state.log.push(time(state.minutes) + '　' + option.label);
+  state.log.push(time(state.minutes) + '　' + reaction);
+  chapter.reaction = reaction;
+  chapter.action = option.label;
+  chapter.notices.unshift({message:reaction,time:time(state.minutes)});
+  chapter.reactionApp = step.app;
+  chapter.step++;
+  current = 'aftermath-result';
+  render();
+  playSound(true);
+}
+
+function aftermathScene() {
+  const story = aftermaths[scenario.id];
+  const chapter = state.aftermath;
+  const step = story.steps[chapter.step];
+  const progress = '<p class="episode">その後の対応 ' + Math.min(chapter.step + 1,story.steps.length) + ' / ' + story.steps.length + '</p>';
+  if (current === 'aftermath-home') {
+    return scene('ホーム','ホーム',progress,
+      [
+        {...link('対応を再開','aftermath-resume'),icon:'✓',color:'teal'},
+        {...link('通知','aftermath-notices'),icon:'◉',color:'blue'},
+        {...link('対応記録','aftermath-log'),icon:'▤',color:'violet'}
+      ]);
+  }
+  if (current === 'aftermath-notices') {
+    const notifications = [...chapter.notices, ...state.notifications];
+    return scene('通知センター','最近の通知',
+      notifications.map(item => card(item.time,item.message)).join('') || card('新着通知',story.intro(state)),
+      [link('対応を再開','aftermath-resume')]);
+  }
+  if (current === 'aftermath-log') {
+    return scene('対応状況','対応記録',card('通知と操作',timeline()),[link('対応を再開','aftermath-resume')]);
+  }
+  if (current === 'aftermath-start') {
+    return scene('通知センター','新着通知',storyPhoto('') + '<p>' + story.intro(state) + '</p>',
+      [{...link('通知を開く','aftermath-step'), sender:step.app,preview:step.title}]);
+  }
+  if (current === 'aftermath-result') {
+    const next = step ? [{...link('次の通知を開く','aftermath-step'),sender:step.app,preview:step.title}]
+      : [{label:'被害レポートを開く',run:showReport}];
+    return scene(chapter.reactionApp,'対応後の知らせ',
+      progress + card('選んだ対応',chapter.action) + bubble(chapter.reaction),next);
+  }
+  return scene(step.app,step.title,progress + bubble(step.body(state,chapter.decisions)),
+    step.options.map(option => ({ label:option.label, cost:option.cost ?? 1, episodeOption:option, step })));
+}
+
+function showReport() {
+  const chapter = state.aftermath;
+  const outcome = aftermaths[scenario.id].report(state,chapter.decisions);
+  reportPage.dataset.scenario = scenario.id;
+  document.querySelector('#report-scenario').textContent = scenario.title;
+  document.querySelector('#report-title').textContent = outcome.title;
+  document.querySelector('#report-summary').textContent = outcome.summary;
+  document.querySelector('#report-image').src = photo(scenario);
+  document.querySelector('#report-initial').innerHTML = chapter.initial;
+  document.querySelector('#report-aftermath').innerHTML =
+    outcome.sections.map(section => card(section.title,section.text)).join('') +
+    card('振り返り',scenario.takeaway);
+  document.querySelector('#report-history').innerHTML = timeline();
+  simulator.hidden = true;
+  reportPage.hidden = false;
+  window.scrollTo(0, 0);
+  document.querySelector('#report-title').focus({preventScroll:true});
+}
 
 function navigate(target) {
   if (target !== current) {
@@ -463,18 +602,21 @@ function navigate(target) {
 
 function render() {
   if (current === 'notices') state.unread = 0;
-  const view = (scenario.id === 'game' && gameScreens[current] || screens[current])();
+  const recovery = Boolean(state?.aftermath);
+  const view = recovery ? aftermathScene() : (scenario.id === 'game' && gameScreens[current] || screens[current])();
   document.querySelector('#time').textContent = state ? time(state.minutes) : scenario.time;
   const phone = simulator.querySelector('.phone');
-  phone.dataset.view = current;
+  const isHome = current === 'home' || current === 'aftermath-home';
+  phone.dataset.view = isHome ? 'home' : current;
+  phone.dataset.app = view.app;
+  phone.dataset.recovery = String(recovery);
   phone.style.setProperty('--wallpaper', 'url(' + photo(scenario) + ')');
   document.querySelector('#app-name').textContent = view.app;
-  document.querySelector('#budget').textContent = state && current !== 'report' ? '発生から ' + state.minutes + ' 分' : '';
-  const terminal = current === 'intro' || current === 'report';
-  document.querySelector('#back').hidden = terminal || !stack.length;
-  document.querySelector('#home').hidden = terminal || current === 'home';
-  content.classList.toggle('wallpaper', ['home','lock'].includes(current));
-  content.innerHTML = `<div class="screen"><h2 tabindex="-1">${view.title}</h2>${view.body}<div class="actions ${current === 'home' ? 'app-grid' : ''}"></div></div>`;
+  document.querySelector('#budget').textContent = state ? '発生から ' + state.minutes + ' 分' : '';
+  document.querySelector('#back').hidden = current === 'intro' || recovery || !stack.length;
+  document.querySelector('#home').hidden = current === 'intro' || isHome;
+  content.classList.toggle('wallpaper', isHome || current === 'lock');
+  content.innerHTML = `<div class="screen"><h2 tabindex="-1">${view.title}</h2><div class="screen-body">${view.body}</div><div class="actions ${isHome ? 'app-grid' : ''}"></div></div>`;
   for (const choice of view.actions) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -495,6 +637,11 @@ function render() {
     }
     button.addEventListener('click', () => {
       if (choice.run) return choice.run();
+      if (choice.episodeOption) return nextAftermath(choice.step,choice.episodeOption,choice.cost);
+      if (recovery) {
+        current = choice.target === 'aftermath-resume' ? state.aftermath.resume : choice.target;
+        return render();
+      }
       if (!choice.cost) {
         choice.effect?.();
         return navigate(choice.next || choice.target);
@@ -517,7 +664,14 @@ document.querySelector('#back').addEventListener('click', () => {
   document.querySelector('#incident-live').textContent = '';
   render();
 });
-document.querySelector('#home').addEventListener('click', () => navigate('home'));
+document.querySelector('#home').addEventListener('click', () => {
+  if (!state.aftermath) return navigate('home');
+  if (current !== 'aftermath-notices' && current !== 'aftermath-log') state.aftermath.resume = current;
+  current = 'aftermath-home';
+  render();
+});
+document.querySelector('#report-retry').addEventListener('click', start);
+document.querySelector('#report-themes').addEventListener('click', showPicker);
 banner.addEventListener('click', () => navigate('notices'));
 document.querySelector('#begin').addEventListener('click', showPicker);
 document.querySelector('#purpose-back').addEventListener('click', () => {
@@ -526,7 +680,7 @@ document.querySelector('#purpose-back').addEventListener('click', () => {
   document.querySelector('#begin').focus();
 });
 document.querySelector('#themes').addEventListener('click', () => {
-  if (state && current !== 'report' && !window.confirm('シナリオ選択に戻りますか？ 今回の進行はリセットされます。')) return;
+  if (state && !window.confirm('シナリオ選択に戻りますか？ 今回の進行はリセットされます。')) return;
   showPicker();
 });
 for (const choice of scenarios) {
