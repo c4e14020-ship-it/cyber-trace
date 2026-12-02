@@ -103,6 +103,49 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
 .theme-cards{grid-template-columns:1fr}
 .theme-card{min-height:245px}
 }
+
+/* 仮想端末 */
+.phone{background:#f3f5f8;border-color:#101820;box-shadow:0 28px 90px #0008,0 0 0 2px #667584}
+.phone .status,.phone .bar{background:#f9fbfd}
+.signal{display:flex;align-items:center;justify-content:end;gap:8px}
+.bars{display:flex;align-items:end;gap:2px;height:12px}
+.bars i{width:3px;background:currentColor;border-radius:1px;height:35%}
+.bars i:nth-child(2){height:55%}.bars i:nth-child(3){height:75%}.bars i:nth-child(4){height:100%}
+.battery{width:22px;height:11px;border:1px solid currentColor;border-radius:3px;position:relative;padding:2px}
+.battery::before{display:block;content:"";height:100%;width:86%;background:currentColor;border-radius:1px}
+.battery::after{position:absolute;content:"";width:2px;height:4px;right:-3px;top:2px;background:currentColor}
+.phone[data-view] #content.wallpaper{background:linear-gradient(175deg,#0b192b4d,#081521e8),var(--wallpaper) center 38% / cover;color:white}
+.phone[data-view="home"] .screen h2,.phone[data-view="lock"] .screen h2{font-size:13px;text-align:center;font-weight:600;color:#ebf3fd;margin:8px}
+.phone[data-view="lock"] .clock{font-size:clamp(68px,13vw,94px);margin:-4px 0 24px;color:white;line-height:1.2}
+.phone[data-view="lock"] .actions>.secondary{color:white;background:#132538aa;text-align:center}
+.app-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 5px;margin:28px 0}
+.app-grid .app-icon{display:grid;justify-items:center;align-content:start;gap:8px;padding:0 2px;color:white;background:transparent;border:0;font-size:12px;text-align:center}
+.app-symbol{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:15px;font-size:26px;font-weight:700;background:#406797;box-shadow:inset 0 1px 2px #ffffff8a,0 6px 16px #0004;color:#fff}
+.app-symbol.green{background:linear-gradient(#4dd39b,#188046)}
+.app-symbol.green::before{content:"";width:26px;height:18px;background:white;border-radius:9px}
+.app-symbol.green::after{position:absolute;content:"";top:31px;left:16px;width:0;height:0;border-top:7px solid white;border-right:8px solid transparent}
+.app-symbol.violet{background:linear-gradient(#9384ea,#5744a4)}
+.app-symbol.violet::before{position:absolute;content:"";width:11px;height:11px;top:12px;border-radius:50%;background:white}
+.app-symbol.violet::after{position:absolute;content:"";width:24px;height:12px;top:26px;border-radius:12px 12px 5px 5px;background:white}
+.app-symbol.gray{background:linear-gradient(#8593a5,#485365)}
+.app-symbol.orange{background:linear-gradient(#bd7c46,#8b471e)}
+.app-symbol.teal{background:linear-gradient(#31a2b0,#146276)}
+.app-symbol i{position:absolute;right:-3px;top:-3px;width:12px;height:12px;background:#ed5248;border:1px solid #fff;border-radius:50%}
+.notification{width:100%;text-align:left;display:grid;gap:5px;padding:12px 14px;margin:7px 0;color:#152940;background:#f5f8fcf5;border:1px solid #e1eaf2;box-shadow:0 4px 12px #10233720}
+.notification-sender{font-size:13px;color:#536983}
+.notification small{font-size:12px}
+.phone[data-view="dm"] #content,.phone[data-view="group"] #content{background:#f1f5fa}
+.chat-stamp{text-align:center;color:#5e7489;font-size:12px;margin:5px 0 12px;font-variant-numeric:tabular-nums}
+.bubble{width:fit-content;max-width:86%;padding:10px 13px;margin:8px auto 8px 0;border-radius:15px 15px 15px 4px;line-height:1.5;background:#e1e9f3}
+.bubble.sent{margin:8px 0 8px auto;background:#d3f2e1;border-radius:15px 15px 4px 15px}
+.timed{display:flex;gap:7px;justify-content:space-between;align-items:center}
+.cost{flex:none;border-radius:20px;padding:4px 7px;background:#e9f5ff;color:#163c57;font-size:12px}
+#banner{border:0;border-radius:0;min-height:42px;text-align:left}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#banner:not([hidden])::after{content:"›";margin-left:8px;font-size:17px}
+.dock{gap:3px}
+.dock #home{background:#e3eaf3;font-weight:750}
+@media(max-width:760px){.phone{border:0;box-shadow:none}.phone .status{padding-top:max(12px,env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
@@ -134,17 +177,19 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
     <img class="stage-art" id="stage-art" alt="">
   </aside>
   <section class="phone" aria-label="青空ユウの仮想スマートフォン">
-    <div class="status"><span id="time"></span><span class="island" aria-hidden="true"></span><span class="signal" aria-label="仮想端末">▮▮▮ ▰</span></div>
+    <div class="status"><span id="time"></span><span class="island" aria-hidden="true"></span><span class="signal" aria-label="電波良好、バッテリー残量86%"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="battery" aria-hidden="true"></span></span></div>
     <header class="bar"><button class="icon" id="back" aria-label="端末ホーム">‹</button><span id="app-name"></span><span id="budget"></span></header>
-    <p id="banner" role="status"></p><div id="content"></div>
+    <div id="incident-live" class="sr-only" role="status"></div>
+    <button type="button" id="banner" hidden></button><div id="content"></div>
     <footer><div class="dock">
-      <button type="button" id="home">⌂ ホーム</button>
+      <button type="button" id="home">ホーム</button>
       <button type="button" id="themes">シナリオ</button>
       <button type="button" class="sound" aria-pressed="true">効果音 オン</button>
     </div><div class="grip" aria-hidden="true"></div></footer>
   </section>
 </main>
 <script src="scenarios.js"></script>
+<script src="game.js"></script>
 <script>
 'use strict';
 const content = document.querySelector('#content');
@@ -197,6 +242,8 @@ function selectScenario(choice) {
   current = 'intro';
   stack = [];
   banner.textContent = '';
+  banner.hidden = true;
+  document.querySelector('#incident-live').textContent = '';
   simulator.querySelector('.phone').dataset.scenario = choice.id;
   document.querySelector('#stage-title').textContent = choice.title;
   document.querySelector('#stage-intro').textContent = choice.intro;
@@ -221,11 +268,14 @@ function start() {
   state = {
     minutes:0, warned:false, session:true, sharing:true, changed:false, mfa:false,
     restored:false, copied:false, opened:false, group:false, rerouted:false,
+    teamWarned:false, teamJoined:false, reported:false, clues:new Set(), notifications:[], unread:0,
     log:[scenario.time + '　' + scenario.report[0]]
   };
-  stack = ['lock'];
-  current = 'dm';
+  stack = [];
+  current = 'lock';
   banner.textContent = '';
+  banner.hidden = true;
+  document.querySelector('#incident-live').textContent = '';
   render();
   playSound(true);
 }
@@ -243,6 +293,17 @@ const events = [
   [() => state.copied, 'rerouted']
 ];
 
+function timeline() {
+  return '<ol>' + state.log.map(entry => '<li>' + entry + '</li>').join('') + '</ol>';
+}
+
+function incident(message, target) {
+  state.log.push(time(state.minutes) + '　' + message);
+  state.notifications.unshift({message, target, time: time(state.minutes)});
+  state.unread++;
+  return message;
+}
+
 function operation(choice) {
   const alerts = [];
   for (let step = 0; step < choice.cost; step++) {
@@ -251,15 +312,23 @@ function operation(choice) {
       choice.effect();
       state.log.push(time(state.minutes) + '　' + choice.label);
     }
-    events.forEach(([happens, key], i) => {
-      if (state.minutes !== scenario.minutes[i] || !happens()) return;
-      const message = scenario.alerts[i];
-      state[key] = true;
-      state.log.push(time(state.minutes) + '　' + message);
-      alerts.push(message);
-    });
+    if (scenario.id === 'game') {
+      gameEvents.forEach(([minute, condition, effect], i) => {
+        if (state.minutes === minute && condition()) {
+          alerts.push(incident(effect(), ['dm','group','privacy','group'][i]));
+        }
+      });
+    } else {
+      events.forEach(([happens, key], i) => {
+        if (state.minutes !== scenario.minutes[i] || !happens()) return;
+        state[key] = true;
+        alerts.push(incident(scenario.alerts[i], ['privacy','dm','group','delivery'][i]));
+      });
+    }
   }
   banner.textContent = alerts.join(' ');
+  document.querySelector('#incident-live').textContent = banner.textContent;
+  banner.hidden = !alerts.length;
   if (alerts.length) playSound(true);
 }
 
@@ -285,25 +354,37 @@ const metrics = () => card('流出した架空データ', state.copied ? scenari
 const screens = {
   intro: () => scene('CYBER TRACE', scenario.title,
     storyPhoto('') + '<p>' + scenario.intro + '</p>' +
-    card('操作のしかた','アプリや履歴は好きな順で確認できます。連絡や対処には、物語の中で1〜2分かかります。読む間に時間は進みません。同じ時刻なら対処が先に反映されます。'),
-    [{label:scenario.friend + 'の通知を開く', run:start}]),
-  lock: () => scene('ロック画面','新着通知','<div class="clock">' + time(state.minutes) + '</div>' +
-    card(scenario.friend + '　たった今',scenario.first),
-    [link(scenario.friend + 'の通知を開く','dm'),link('ロックを解除','home')]),
-  home: () => scene('ホーム','青空ユウ',
-    `<div class="clock">${time(state.minutes)}</div>`,
-    [link('▤ 通知','notices'),link('✉ メッセージ','messages'),link('◉ アカウント','account'),link('⚙ 設定','settings'),link(scenario.consequence.icon,'delivery'),link('✓ 対応状況','summary')]),
+    card('操作のしかた','通知や履歴は自由に見られます。「＋1分」「＋2分」が付いた操作だけ、作中の時間が進みます。'),
+    [{label:'スマホを開く', run:start}]),
+  lock: () => scene('ロック画面','新着通知',
+    '<div class="clock">' + time(state.minutes) + '</div>',
+    [
+      {...link(scenario.friend + 'の通知を開く','dm'), preview:scenario.first, sender:scenario.friend},
+      link('ロックを解除','home')
+    ]),
+  home: () => scene('ホーム','ホーム','',
+    [
+      {...link('通知','notices'),icon:'◉',color:'blue',unread:state.unread},
+      {...link('メッセージ','messages'),icon:'',color:'green'},
+      {...link('アカウント','account'),icon:'',color:'violet'},
+      {...link('設定','settings'),icon:'⚙︎',color:'gray'},
+      {...link(scenario.consequence.icon.split(' ')[1],'delivery'),icon:scenario.consequence.icon[0],color:'orange'},
+      {...link('対応状況','summary'),icon:'✓',color:'teal'}
+    ]),
   notices: () => scene('通知センター','最近の通知',
     card(scenario.time + '　' + scenario.friend,scenario.first) +
     card(time(-1) + '　アカウント','登録されていない端末がログインしました。') +
     card(time(-3) + '　設定',scenario.service + 'がデータへのアクセスを開始しました。'),
-    [link(scenario.friend + 'との会話','dm'),link('ログイン通知','login'),link('共有履歴','privacy')]),
+    [
+      ...state.notifications.map(({message,target,time}) => ({...link('通知の詳細を開く',target),preview:message,sender:time})),
+      link(scenario.friend + 'との会話','dm'),link('ログイン通知','login'),link('共有履歴','privacy')
+    ]),
   messages: () => scene('メッセージ','受信箱',
     card(scenario.friend,state.opened ? scenario.openedReply : scenario.first) +
     card(scenario.group,state.group ? 'ユウから全員に届いてる。これ何？' : scenario.normal),
     [link(scenario.friend + 'との会話','dm'),link(scenario.group + 'のグループ','group'),link('自分の送信履歴','sent')]),
   dm: () => scene('メッセージ',scenario.friend,
-    bubble(scenario.first) + bubble(scenario.follow) +
+    chatStamp(scenario.time) + bubble(scenario.first) + bubble(scenario.follow) +
     (state.opened ? bubble(scenario.openedReply) : '') +
     (state.warned ? bubble(scenario.warning,true) + bubble(state.opened ? 'わかった。これ以上は広めないよ。' : scenario.reaction) : ''),
     [...(!state.warned ? [op('注意を伝える（1分）',1,()=>{state.warned=true;},'dm')] : []),link('問題のメッセージを確認','sent'),link('ホームへ','home')]),
@@ -313,7 +394,7 @@ const screens = {
     (state.group ? card(time(scenario.minutes[2]) + '　' + scenario.group + '宛て','同じ内容がグループに送られました。') : ''),
     [link('送信元の端末を見る','devices'),link(scenario.group + 'のグループ','group')]),
   group: () => scene('メッセージ',scenario.group,
-    bubble(scenario.normal) +
+    chatStamp(state.group ? time(scenario.minutes[2]) : scenario.time) + bubble(scenario.normal) +
     (state.group ? bubble('ユウ：' + scenario.bait) + bubble('ユウから全員に届いてる。これ何？') : ''),
     [link('送信履歴','sent'),link('受信箱','messages')]),
   account: () => scene('アカウント','青空ユウ',
@@ -364,7 +445,7 @@ const screens = {
   report: () => scene('被害レポート', state.opened || state.group || state.rerouted
     ? '被害の通知が届いた' : state.copied || state.sharing || state.session || !state.warned
     ? 'まだ残っている被害がある' : '拡大前に食い止めた',
-    metrics() + card('時間と対処の記録','<ol>' + state.log.map(entry => '<li>' + entry + '</li>').join('') + '</ol>') +
+    metrics() + card('時間と対処の記録',timeline()) +
     card('振り返り',scenario.takeaway),
     [{label:'別の順番でやり直す',run:start}, {label:'別のシナリオを選ぶ',run:showPicker}])
 };
@@ -375,28 +456,50 @@ function navigate(target) {
     current = target;
   }
   banner.textContent = '';
+  banner.hidden = true;
+  document.querySelector('#incident-live').textContent = '';
   render();
 }
 
 function render() {
-  const view = screens[current]();
+  if (current === 'notices') state.unread = 0;
+  const view = (scenario.id === 'game' && gameScreens[current] || screens[current])();
   document.querySelector('#time').textContent = state ? time(state.minutes) : scenario.time;
+  const phone = simulator.querySelector('.phone');
+  phone.dataset.view = current;
+  phone.style.setProperty('--wallpaper', 'url(' + photo(scenario) + ')');
   document.querySelector('#app-name').textContent = view.app;
   document.querySelector('#budget').textContent = state && current !== 'report' ? '発生から ' + state.minutes + ' 分' : '';
   const terminal = current === 'intro' || current === 'report';
   document.querySelector('#back').hidden = terminal || !stack.length;
   document.querySelector('#home').hidden = terminal || current === 'home';
-  content.classList.toggle('wallpaper', ['home','intro','lock'].includes(current));
+  content.classList.toggle('wallpaper', ['home','lock'].includes(current));
   content.innerHTML = `<div class="screen"><h2 tabindex="-1">${view.title}</h2>${view.body}<div class="actions ${current === 'home' ? 'app-grid' : ''}"></div></div>`;
   for (const choice of view.actions) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'action' + (choice.cost || choice.run ? '' : ' secondary');
-    button.textContent = choice.label;
+    const label = choice.label.replace(/（[0-9]+分）$/, '');
+    button.textContent = label;
+    if (choice.cost) {
+      button.classList.add('timed');
+      button.insertAdjacentHTML('beforeend', `<span class="cost">＋${choice.cost}分</span>`);
+    }
+    if (choice.color) {
+      button.className = 'app-icon';
+      button.innerHTML = `<span class="app-symbol ${choice.color}" aria-hidden="true">${choice.icon}${choice.unread ? '<i></i>' : ''}</span><span>${label}</span>`;
+    }
+    if (choice.preview) {
+      button.className = 'notification';
+      button.innerHTML = `<span class="notification-sender">${choice.sender}</span><span>${choice.preview}</span><small>${label}</small>`;
+    }
     button.addEventListener('click', () => {
       if (choice.run) return choice.run();
-      if (!choice.cost) return navigate(choice.target);
-      operation(choice);
+      if (!choice.cost) {
+        choice.effect?.();
+        return navigate(choice.next || choice.target);
+      }
+      operation({...choice,label});
       current = choice.target;
       render();
     });
@@ -410,9 +513,12 @@ document.querySelector('#back').addEventListener('click', () => {
   if (!stack.length) return;
   current = stack.pop();
   banner.textContent = '';
+  banner.hidden = true;
+  document.querySelector('#incident-live').textContent = '';
   render();
 });
 document.querySelector('#home').addEventListener('click', () => navigate('home'));
+banner.addEventListener('click', () => navigate('notices'));
 document.querySelector('#begin').addEventListener('click', showPicker);
 document.querySelector('#purpose-back').addEventListener('click', () => {
   picker.hidden = true;
