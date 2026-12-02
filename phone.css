@@ -533,6 +533,11 @@
   font-size: 13px;
   line-height: 1.55;
 }
+.phone .initial-feedback.initial-risk {
+  color: #772f31;
+  background: #fbeded;
+  border-inline-start-color: #a94f50;
+}
 .phone .section-action.action.secondary {
   margin-block: 2px 12px;
   padding: 9px 12px;

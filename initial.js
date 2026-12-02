@@ -19,6 +19,38 @@ const initialResponses = {
   }
 };
 
+const initialRiskRoutes = {
+  school: {
+    label:'スクショを制作班に送って確かめる',
+    detail:'受け取った画面をそのまま班のチャットに貼ります。',
+    category:'制作班のチャット', target:'group',
+    alert:'送ったスクショが別の班にも共有された。ミオの連絡先が写っていた。',
+    report:'スクショの転送で、ミオの架空の連絡先が別の班にも渡りました。',
+    lesson:'内容を確認するときは、連絡先やリンクを含めず、要点だけを伝えます。'
+  },
+  album: {
+    label:'公開リンクをサークルに送り、見えるか聞く',
+    detail:'アルバムの表示をメンバーに試してもらいます。',
+    category:'サークルのチャット', target:'group',
+    alert:'共有したリンクがサークル外へ渡った。風景写真が別の端末に保存された。',
+    report:'確認用に公開リンクを送った結果、サークル外でも写真が見られ、コピーが作られました。',
+    lesson:'公開設定はアプリ内で確認し、見えてしまうリンクを配らずに確認できます。'
+  },
+  game: {
+    label:'招待をチームに転送して心当たりを聞く',
+    detail:'ソラに届いた招待をチーム全体に共有します。',
+    category:'チームチャット', target:'group',
+    alert:'転送された招待が3人に届いた。ゲンは公式の集合先が変わったと思っている。',
+    report:'確認のために招待を転送した結果、ソラ以外のチームメンバーにも偽の招待が渡りました。',
+    lesson:'招待そのものを転送せず、公式ロビーで予定を照合してから集合先だけを知らせます。'
+  }
+};
+
+function initialRiskReport() {
+  const risk = initialRiskRoutes[state.initialRisk];
+  return risk ? card('自分の操作で広がった被害', risk.report + '<br>' + risk.lesson) : '';
+}
+
 function initialResponseActions() {
   const options = initialResponses[scenario.id];
   const reply = () => {
@@ -61,20 +93,35 @@ function initialResponseActions() {
       return '対面受け取りを指定しました。配送先のコピーは相手の手元に残ります。';
     },'delivery'), category:'配送アプリ', detail:'玄関先に荷物が置かれないよう指定します。', completed:state.initialDeliveryHold};
   }
+  const risk = initialRiskRoutes[scenario.id];
+  if (!state.initialRisk && (scenario.id !== 'album' || state.sharing)) {
+    actions.risk = {
+      ...op(risk.label,1,()=>{
+        state.initialRisk = scenario.id;
+        state.initialRiskMinute = state.minutes;
+        if (scenario.id === 'game' && !state.group) {
+          state.group = true;
+          state.groupMinute = state.minutes;
+        }
+        return risk.alert;
+      },risk.target),
+      category:risk.category, detail:risk.detail, risk:true
+    };
+  }
   return actions;
 }
 
 function initialOptions() {
   const actions = initialResponseActions();
   return {
-    available: [actions.reply, actions.revoke, actions.stop, actions.extra, actions.review].filter(choice=>!choice.completed),
+    available: [actions.reply, actions.revoke, actions.stop, actions.extra, actions.risk, actions.review].filter(choice=>choice && !choice.completed),
     done: [actions.reply, actions.revoke, actions.stop, actions.extra].filter(choice=>choice.completed)
   };
 }
 
 function initialStatus() {
   const {available, done} = initialOptions();
-  const pending = available.filter(choice=>choice.cost);
+  const pending = available.filter(choice=>choice.cost && !choice.risk);
   return '<ul class="initial-status-list">' +
     [...done.map(choice=>'<li>対応済み · ' + choice.label + '</li>'),
      ...pending.map(choice=>'<li>未対応 · ' + choice.label + '</li>')].join('') + '</ul>';

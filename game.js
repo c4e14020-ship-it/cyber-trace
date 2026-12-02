@@ -5,8 +5,9 @@ const gameEvents = [
     state.opened = true;
     return 'ソラが偽の交換ルームに入った。';
   }],
-  [3, () => state.session, () => {
+  [3, () => state.session && !state.group, () => {
     state.group = true;
+    state.groupMinute = state.minutes;
     return 'チーム3人にユウ名義の偽の招待が届いた。';
   }],
   [4, () => state.sharing, () => {
@@ -76,8 +77,10 @@ const gameScreens = {
     card('招待先：交換ルーム','大会・練習用の公式ロビーとは別の部屋です。登録された主催者情報はありません。'),
     [link('公式ロビーを確認する','delivery'),link('送信元の記録を見る','session'),pin('invite','evidence')]),
   group: () => scene('メッセージ','チームチャット',
-    chatStamp(state.group ? time(3) : time(0)) + bubble('ゲン：今日も公式ロビー集合で合ってる？') +
-    (state.group ? bubble('青空ユウ：練習はこっち。交換ルームに集合！') : '') +
+    chatStamp(time(state.groupMinute ?? 0)) + bubble('ゲン：今日も公式ロビー集合で合ってる？') +
+    (state.group ? bubble(state.initialRisk === 'game'
+      ? 'ゲン：転送してくれた招待を見た。今日は交換ルームに集まるってこと？'
+      : '青空ユウ：練習はこっち。交換ルームに集合！') : '') +
     (state.teamJoined ? bubble('ゲン：交換ルームに来たけど知らない人がいる。今日は時間をずらそう。') : '') +
     (state.teamWarned ? bubble('交換ルームの招待は私の送信ではありません。公式ロビーに集合して。',true) +
       bubble('ゲン：了解。チームに共有するね。') : ''),
@@ -113,6 +116,6 @@ const gameScreens = {
       link('交換招待を見る','sent'),link('公式ロビーの記録を開く','roster')
     ]),
   summary: () => scene('対応状況','いま、どうなっている？',
-    '<div class="initial-review"></div>' + initialStatus() + gameReport() + card('チーム練習',gameLobbyStatus()),
+    '<div class="initial-review"></div>' + initialStatus() + gameReport() + initialRiskReport() + card('チーム練習',gameLobbyStatus()),
     [link('ソラとの会話','dm'),link('チームチャット','group')])
 };

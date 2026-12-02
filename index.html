@@ -159,7 +159,7 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
     <div class="wordmark">CYBER TRACE</div>
     <h1>なぜ、情報漏洩を疑似体験するのか</h1>
     <p>自分のアカウントから知らないメッセージが送られたとき、誰に知らせて、何を先に止めればいいでしょうか。情報が漏れると、自分だけでなく、メッセージを受け取った友だちにも被害が広がることがあります。</p>
-    <p>この体験では、架空のスマートフォンを操作し、自分が選んだ対処とその順番で、被害がどう変わるかを確かめます。最後のレポートを振り返り、実際に不審な通知を受け取ったとき、どう動くかを考えるための練習です。</p>
+    <p>この体験では、架空のスマートフォンを操作し、自分が選んだ対処とその順番で、被害がどう変わるかを確かめます。確認のつもりでした操作が、被害を広げることもあります。最後のレポートを振り返り、実際に不審な通知を受け取ったとき、どう動くかを考えるための練習です。</p>
     <p class="lead">登場人物やアカウントはすべて架空です。個人情報の入力はありません。</p>
     <button class="action" id="begin" type="button">体験をはじめる</button>
   </article>
@@ -243,6 +243,7 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
 const content = document.querySelector('#content');
 const banner = document.querySelector('#banner');
 const card = (title, text) => `<section class="card"><h3>${title}</h3><p>${text}</p></section>`;
+const riskFeedback = text => `<p class="initial-feedback initial-risk"><strong>被害が広がりました</strong><br>${text}</p>`;
 const bubble = (text, sent = false) => `<div class="bubble ${sent ? 'sent' : ''}">${text}</div>`;
 const scene = (app, title, body, actions = []) => ({app,title,body,actions});
 const link = (label, target) => ({label,target});
@@ -325,7 +326,7 @@ function start() {
     minutes:0, warned:false, session:true, sharing:true, changed:false, mfa:false,
     restored:false, copied:false, opened:false, group:false, rerouted:false,
     teamWarned:false, teamJoined:false, reported:false, clues:new Set(), notifications:[], unread:0,
-    feedback:null, initialDeliveryHold:false, initialAlbumRecord:false, aftermath:null, log:[scenario.time + '　' + scenario.report[0]]
+    feedback:null, initialRisk:null, initialRiskMinute:null, groupMinute:null, initialDeliveryHold:false, initialAlbumRecord:false, aftermath:null, log:[scenario.time + '　' + scenario.report[0]]
   };
   stack = [];
   current = 'lock';
@@ -387,8 +388,9 @@ function operation(choice) {
     state.minutes++;
     if (step === choice.cost - 1) {
       const feedback = choice.effect();
-      state.feedback = feedback ? {text:feedback,target:choice.target} : null;
+      state.feedback = feedback ? {text:feedback,target:choice.target,risk:choice.risk} : null;
       state.log.push(time(state.minutes) + '　' + choice.label);
+      if (choice.risk && feedback) alerts.push(incident(feedback, choice.target));
     }
     alerts.push(...incidentsDue());
   }
@@ -461,7 +463,10 @@ const screens = {
     [link('送信元の端末を見る','devices'),link(scenario.group + 'のグループ','group')]),
   group: () => scene('メッセージ',scenario.group,
     chatStamp(state.group ? time(scenario.minutes[2]) : scenario.time) + bubble(scenario.normal) +
-    (state.group ? bubble('ユウ：' + scenario.bait) + bubble('ユウから全員に届いてる。これ何？') : ''),
+    (state.group ? bubble('ユウ：' + scenario.bait) + bubble('ユウから全員に届いてる。これ何？') : '') +
+    (state.initialRisk ? chatStamp(time(state.initialRiskMinute)) + bubble(state.initialRisk === 'school'
+      ? 'レン：スクショ、別の班にも見せた。ミオの連絡先も写ってるよ。'
+      : 'サークルのメンバー：リンクを別の人に回したら、写真を保存したって。') : ''),
     [link('送信履歴','sent'),link('受信箱','messages')]),
   account: () => scene('アカウント','青空ユウ',
     card('@aozora_demo','登録済みの端末 2台' + (state.session ? ' · 未登録 1台' : '')),
@@ -503,7 +508,7 @@ const screens = {
       ? [op(scenario.consequence.fix + '（1分）',1,()=>{state.restored=true;},'parcel')]
       : [link('対応状況','summary')]),
   initial: () => scene('初動','最初の対応','<p>対処する順番は自由です。ひとつの操作ですべての被害が止まるわけではありません。</p>',[]),
-  summary: () => scene('対応状況','いま残っている問題', '<div class="initial-review"></div>' + initialStatus() + metrics() +
+  summary: () => scene('対応状況','いま残っている問題', '<div class="initial-review"></div>' + initialStatus() + metrics() + initialRiskReport() +
     (state.copied && state.minutes < scenario.minutes[3] ? '<p class="lead">' + scenario.consequence.pending + '</p>' : ''),
     [link('ホームへ戻る','home')]),
   finish: () => scene('対応状況','最初の対応を確認する',
@@ -522,7 +527,7 @@ function beginAftermath() {
   }
   state.aftermath = {
     decisions: [],
-    initial: scenario.id === 'game' ? card('チーム練習',gameLobbyStatus()) + gameReport() : metrics(),
+    initial: (scenario.id === 'game' ? card('チーム練習',gameLobbyStatus()) + gameReport() : metrics()) + initialRiskReport(),
     step: 0,
     reaction: '',
     notices: []
@@ -543,6 +548,7 @@ function nextAftermath(step, option, cost) {
   state.log.push(time(state.minutes) + '　' + option.label);
   state.log.push(time(state.minutes) + '　' + reaction);
   chapter.reaction = reaction;
+  chapter.riskyReaction = Boolean(option.risk);
   chapter.action = option.label;
   chapter.notices.unshift({message:reaction,time:time(state.minutes)});
   chapter.reactionApp = step.app;
@@ -582,7 +588,9 @@ function aftermathScene() {
     const next = step ? [{...link('次の通知を開く','aftermath-step'),sender:step.app,preview:step.title}]
       : [{label:'被害レポートを開く',run:showReport}];
     return scene(chapter.reactionApp,'対応後の知らせ',
-      progress + card('選んだ対応',chapter.action) + bubble(chapter.reaction),next);
+      progress + card('選んだ対応',chapter.action) + (chapter.riskyReaction
+        ? riskFeedback(chapter.reaction)
+        : bubble(chapter.reaction)),next);
   }
   return scene(step.app,step.title,progress + bubble(step.body(state,chapter.decisions)),
     step.options.map(option => ({ label:option.label, cost:option.cost ?? 1, episodeOption:option, step })));
@@ -646,7 +654,7 @@ function render() {
     <div class="initial-heading initial-review"></div>
   </section>` : '';
   content.innerHTML = `<div class="screen"><h2 tabindex="-1">${view.title}</h2>
-    ${seenFeedback ? '<p class="initial-feedback">' + feedback.text + '</p>' : ''}
+    ${seenFeedback ? (feedback.risk ? riskFeedback(feedback.text) : '<p class="initial-feedback">' + feedback.text + '</p>') : ''}
     <div class="screen-body">${view.body}</div>
     ${initialArea}<div class="actions ${isHome ? 'app-grid' : ''}"></div></div>`;
 
