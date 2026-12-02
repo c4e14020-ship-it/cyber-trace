@@ -453,3 +453,109 @@
 .phone:is([data-view="home"], [data-view="lock"]) button:focus-visible {
   outline-color: #fff;
 }
+
+/* 最初の連絡に返信したり、別アプリを開いたりするための操作。 */
+.phone .initial-options {
+  margin-block: 17px 2px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--chrome);
+}
+.phone .initial-heading h3 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.phone .initial-heading p {
+  margin: 0 0 10px;
+  color: var(--muted-ink);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.phone .initial-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 7px;
+}
+.phone .initial-option {
+  width: 100%;
+  min-height: 50px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 9px 11px;
+  text-align: left;
+  line-height: 1.45;
+  color: var(--accent);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.phone .initial-option:hover { background: var(--accent-soft); }
+.phone .initial-option:focus-visible { outline-offset: 2px; }
+.phone :is(.initial-category,.initial-title,.initial-detail) {
+  grid-column: 1;
+  min-width: 0;
+}
+.phone .initial-category {
+  color: var(--muted-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.phone .initial-title {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 750;
+}
+.phone .initial-detail {
+  color: var(--muted-ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.phone .initial-option .cost {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 750;
+  white-space: nowrap;
+}
+.phone .initial-feedback {
+  margin: 7px 0 12px;
+  padding: 9px 11px;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 9px 9px 0;
+  color: var(--ink);
+  background: var(--accent-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.phone .section-action.action.secondary {
+  margin-block: 2px 12px;
+  padding: 9px 12px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+}
+
+.phone .initial-options .initial-review { margin-top: 10px; }
+.phone .initial-options .section-action { margin-bottom: 0; }
+.phone .initial-status-list {
+  padding: 0;
+  margin: 9px 0 14px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--chrome);
+}
+.phone .initial-status-list li {
+  padding: 9px 12px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.phone .initial-status-list li + li { border-top: 1px solid var(--line); }

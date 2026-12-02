@@ -70,11 +70,7 @@ const gameScreens = {
     (state.opened ? bubble('招待先に入っちゃった。交換はしてない。') : bubble('返事がなかったら、先に入って待ってるね。')) +
     (state.warned ? bubble('その招待は私のじゃない。いつもの公式ロビーに来て。', true) +
       bubble('了解。招待の部屋は閉じたよ。') : ''),
-    [
-      link('転送された招待を見る','sent'),
-      ...(!state.warned ? [op('ソラに公式ロビーを案内する',1,()=>{state.warned=true;},'dm')] : []),
-      link('チームのチャットを開く','group')
-    ]),
+    [link('チームのチャットを開く','group')]),
   sent: () => scene('メッセージ','転送された交換招待',
     card('表示名：青空ユウ','練習前だけ。先着で限定アイテムを交換しよう。') +
     card('招待先：交換ルーム','大会・練習用の公式ロビーとは別の部屋です。登録された主催者情報はありません。'),
@@ -87,7 +83,7 @@ const gameScreens = {
       bubble('ゲン：了解。チームに共有するね。') : ''),
     [
       link('公式ロビーを確認する','delivery'),
-      ...(!state.teamWarned ? [op('チームに正しい集合先を知らせる',1,()=>{state.teamWarned=true;},'group')] : [])
+      ...(!state.teamWarned ? [initialResponseActions().extra] : [])
     ]),
   session: () => {
     const view = screens.session();
@@ -117,6 +113,6 @@ const gameScreens = {
       link('交換招待を見る','sent'),link('公式ロビーの記録を開く','roster')
     ]),
   summary: () => scene('対応状況','いま、どうなっている？',
-    gameReport() + card('チーム練習',gameLobbyStatus()),
-    [link('ソラとの会話','dm'),link('チームチャット','group'),link('最初の対応を確認する','finish')])
+    '<div class="initial-review"></div>' + initialStatus() + gameReport() + card('チーム練習',gameLobbyStatus()),
+    [link('ソラとの会話','dm'),link('チームチャット','group')])
 };

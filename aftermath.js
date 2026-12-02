@@ -86,7 +86,7 @@ const aftermaths = {
       {
         app: '配送アプリ',
         title: '配達員からの連絡',
-        body: (state, decisions) => decisions.includes('delivery-hold')
+        body: (state, decisions) => (state.initialDeliveryHold || decisions.includes('delivery-hold'))
           ? '配達員から「ご本人と直接会うまで、荷物は預かります」と通知が来た。今日は帰りが遅く、受け取りをやり直すか決める。'
           : state.rerouted && !state.restored
             ? '配送アプリにはまだ置き配と表示されている。配達員から、玄関前に置く直前だと通知が来た。'
@@ -98,7 +98,7 @@ const aftermaths = {
           },
           {
             id: 'leave-delivery', label: '今の受け取り設定のまま帰る',
-            result: (state, decisions) => decisions.includes('delivery-hold')
+            result: (state, decisions) => (state.initialDeliveryHold || decisions.includes('delivery-hold'))
               ? '荷物は預かりのままになった。受け取りは翌日になった。'
               : state.rerouted && !state.restored
                 ? '荷物は玄関前に配達された。帰宅した時に誰かが移動させており、受け取りは確認できなかった。'
@@ -109,7 +109,7 @@ const aftermaths = {
     ],
     report(state, decisions) {
       const confirmed = decisions.includes('verified-pickup');
-      const held = decisions.includes('delivery-hold');
+      const held = state.initialDeliveryHold || decisions.includes('delivery-hold');
       const exposedDelivery = !confirmed && !held && state.rerouted && !state.restored;
       const broadCorrection = decisions.includes('teacher-receipt');
       const accessRemains = !decisions.includes('account-audit') && (state.session || state.sharing);
@@ -173,13 +173,13 @@ const aftermaths = {
       {
         app: '公開掲示板',
         title: '転載先の管理者に連絡',
-        body: (state, decisions) => decisions.includes('record-copy')
+        body: (state, decisions) => (state.initialAlbumRecord || decisions.includes('record-copy'))
           ? '管理者への報告画面を開いた。控えた場所と時刻で、どの投稿を確認してほしいか伝えられる。'
           : '管理者への報告画面を開いた。投稿を特定できると確認に移れるが、元画像を隠しただけなので時刻がまだ分からない。',
         options: [
           {
             id: 'request-removal', label: '対象の投稿を特定して削除を依頼', cost: 2,
-            result: (state, decisions) => decisions.includes('record-copy')
+            result: (state, decisions) => (state.initialAlbumRecord || decisions.includes('record-copy'))
               ? '管理者が控えをもとに投稿を確認し、画像を非表示にした。保存された個別のコピーは回収できない。'
               : '掲示板を探してから依頼した。確認が始まるまでに、写真を見た人が保存していたと分かった。'
           },
@@ -230,7 +230,7 @@ const aftermaths = {
     ],
     report(state, decisions) {
       const removal = decisions.includes('request-removal');
-      const recorded = decisions.includes('record-copy');
+      const recorded = state.initialAlbumRecord || decisions.includes('record-copy');
       const told = decisions.includes('publish-status');
       const accessRemains = !decisions.includes('invite-members') && (state.sharing || state.session);
       const mapStillPublished = state.rerouted && !state.restored;
