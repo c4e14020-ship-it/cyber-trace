@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>CYBER TRACE — 放課後のなりすまし</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<title>CYBER TRACE — 情報漏洩シミュレーション</title>
 <style>
 *{box-sizing:border-box}
 :root{font-family:system-ui,sans-serif;color:#13263b;background:#091725;font-synthesis:none}
@@ -72,6 +73,36 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
 .purpose h1{font-size:clamp(26px,5vw,42px);line-height:1.25;margin:12px 0 20px}
 .purpose .wordmark{color:#28675d}
 .purpose .action{width:auto;padding-inline:22px}
+
+/* テーマ選択とシナリオ内の写真 */
+.theme-picker{max-width:1160px;margin:auto;min-height:100dvh;padding:clamp(24px,5vw,64px);color:#f4f8fc}
+.theme-header{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.theme-picker h1{margin:20px 0 8px;font-size:clamp(30px,5vw,54px);letter-spacing:-.04em}
+.theme-picker>p{color:#c7d9e5}
+.theme-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0}
+.theme-card{isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:end;overflow:hidden;min-height:380px;padding:24px;text-align:left;background:#234459;color:white;border:1px solid #5c718d;border-radius:22px;box-shadow:0 12px 30px #0004}
+.theme-card::after{position:absolute;inset:0;content:"";z-index:-1;background:linear-gradient(180deg,#08151b00 10%,#081521ee 70%,#081521 100%)}
+.theme-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .24s ease}
+.theme-card[data-theme="game"] img{object-position:center 27%}
+.theme-card:hover img{transform:scale(1.06)}
+.theme-card .category{color:#9be2d6;font-size:14px}
+.theme-card strong{font-size:clamp(20px,2.35vw,30px);line-height:1.3;margin:6px 0 8px}
+.theme-card .hook{font-size:14px;line-height:1.65;color:#e0ecf5}
+.theme-trigger{margin-top:15px;font-size:14px;color:#c7f7eb}
+.choice-back{background:#203950;color:#e9f5fc;padding:0 15px}
+.stage-art{display:block;width:100%;max-height:340px;aspect-ratio:16/9;object-fit:cover;border-radius:22px}
+.story-photo{margin:12px 0;overflow:hidden;border-radius:16px;background:#fff}
+.story-photo img{display:block;width:100%;height:155px;object-fit:cover;object-position:center 40%}
+.story-photo figcaption{padding:8px 12px;font-size:12px;color:#42576c}
+.sound[aria-pressed="true"]{font-weight:750}
+.dock{gap:4px;flex-wrap:wrap}
+.dock button{min-height:44px;padding:0 10px}
+.phone[data-scenario="album"] .wallpaper{background:linear-gradient(145deg,#cae6db,#dfeee0)}
+.phone[data-scenario="game"] .wallpaper{background:linear-gradient(145deg,#dbd5fe,#dce7f7)}
+@media(max-width:760px){
+.theme-cards{grid-template-columns:1fr}
+.theme-card{min-height:245px}
+}
 </style>
 </head>
 <body>
@@ -85,20 +116,35 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
     <button class="action" id="begin" type="button">体験をはじめる</button>
   </article>
 </main>
+<main class="theme-picker" id="theme-picker" hidden>
+  <div class="theme-header">
+    <div class="wordmark">CYBER TRACE</div>
+    <button type="button" class="choice-back sound" aria-pressed="true">効果音 オン</button>
+  </div>
+  <h1 tabindex="-1">シナリオを選ぶ</h1>
+  <p>調べる順番は自由。対処するたびに作中の時間が進みます。</p>
+  <div class="theme-cards" id="theme-cards"></div>
+  <button type="button" class="choice-back" id="purpose-back">説明に戻る</button>
+</main>
 <main class="shell" id="simulator" hidden>
   <aside class="brand">
     <div class="wordmark">CYBER TRACE</div>
-    <h1>放課後の<br>なりすまし</h1>
-    <p>「さっきのDM、ユウが送ったの？」<br>友だちからの一通で、放課後が変わる。</p>
-    <p>対処の順番で、被害と結末が変わる。</p>
+    <h1 id="stage-title"></h1>
+    <p id="stage-intro"></p>
+    <img class="stage-art" id="stage-art" alt="">
   </aside>
   <section class="phone" aria-label="青空ユウの仮想スマートフォン">
     <div class="status"><span id="time"></span><span class="island" aria-hidden="true"></span><span class="signal" aria-label="仮想端末">▮▮▮ ▰</span></div>
     <header class="bar"><button class="icon" id="back" aria-label="端末ホーム">‹</button><span id="app-name"></span><span id="budget"></span></header>
     <p id="banner" role="status"></p><div id="content"></div>
-    <footer><div class="dock"><button id="home">⌂ ホーム</button></div><div class="grip" aria-hidden="true"></div></footer>
+    <footer><div class="dock">
+      <button type="button" id="home">⌂ ホーム</button>
+      <button type="button" id="themes">シナリオ</button>
+      <button type="button" class="sound" aria-pressed="true">効果音 オン</button>
+    </div><div class="grip" aria-hidden="true"></div></footer>
   </section>
 </main>
+<script src="scenarios.js"></script>
 <script>
 'use strict';
 const content = document.querySelector('#content');
@@ -109,27 +155,92 @@ const scene = (app, title, body, actions = []) => ({app,title,body,actions});
 const link = (label, target) => ({label,target});
 const op = (label, cost, effect, target) => ({label,cost,effect,target});
 
-let state, current = 'intro', stack = [];
+const purpose = document.querySelector('#purpose');
+const picker = document.querySelector('#theme-picker');
+const simulator = document.querySelector('#simulator');
+let scenario, state, current = 'intro', stack = [];
+let sound = true;
+let audio;
+
+function playSound(notification = false) {
+  if (!sound || !window.AudioContext) return;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const start = audio.currentTime;
+    const notes = notification ? [660, 880] : [440];
+    notes.forEach((note, i) => {
+      const at = start + i * 0.105;
+      const end = at + (notification ? 0.18 : 0.045);
+      const tone = audio.createOscillator();
+      const envelope = audio.createGain();
+      tone.type = notification ? 'sine' : 'triangle';
+      tone.frequency.value = note;
+      envelope.gain.setValueAtTime(0.001, at);
+      envelope.gain.linearRampToValueAtTime(notification ? 0.095 : 0.04, at + 0.008);
+      envelope.gain.exponentialRampToValueAtTime(0.001, end);
+      tone.connect(envelope).connect(audio.destination);
+      tone.start(at);
+      tone.stop(end);
+    });
+  } catch {
+    // 音声が使えないブラウザでも、画面上の通知で体験できます。
+  }
+}
+
+const photo = choice => 'assets/' + choice.id + '.webp';
+const storyPhoto = caption => `<figure class="story-photo"><img src="${photo(scenario)}" alt="${scenario.alt}" width="512" height="1024">${caption ? '<figcaption>' + caption + '</figcaption>' : ''}</figure>`;
+
+function selectScenario(choice) {
+  scenario = choice;
+  state = undefined;
+  current = 'intro';
+  stack = [];
+  banner.textContent = '';
+  simulator.querySelector('.phone').dataset.scenario = choice.id;
+  document.querySelector('#stage-title').textContent = choice.title;
+  document.querySelector('#stage-intro').textContent = choice.intro;
+  const image = document.querySelector('#stage-art');
+  image.src = photo(choice);
+  image.alt = choice.alt;
+  picker.hidden = true;
+  simulator.hidden = false;
+  window.scrollTo(0, 0);
+  render();
+}
+
+function showPicker() {
+  purpose.hidden = true;
+  simulator.hidden = true;
+  picker.hidden = false;
+  window.scrollTo(0, 0);
+  picker.querySelector('h1').focus({preventScroll:true});
+}
 
 function start() {
   state = {
     minutes:0, warned:false, session:true, sharing:true, changed:false, mfa:false,
     restored:false, copied:false, opened:false, group:false, rerouted:false,
-    log:['16:42　友だち1人に不審なDMが届いた']
+    log:[scenario.time + '　' + scenario.report[0]]
   };
   stack = ['lock'];
   current = 'dm';
   banner.textContent = '';
   render();
+  playSound(true);
 }
 
-function time() { return '16:' + String(42 + state.minutes).padStart(2,'0'); }
+function time(offset = 0) {
+  const [hour, startMinute] = scenario.time.split(':').map(Number);
+  const minute = hour * 60 + startMinute + offset;
+  return Math.floor(minute / 60) + ':' + String(minute % 60).padStart(2, '0');
+}
 
 const events = [
-  [2, () => state.sharing, 'copied', '配送先が追加で流出しました。'],
-  [3, () => !state.warned, 'opened', 'ミオが不審なリンクを開きました。'],
-  [4, () => state.session, 'group', '班のグループに不審なDMが届きました。'],
-  [6, () => state.copied, 'rerouted', '荷物の受け取り方法が置き配に変わりました。']
+  [() => state.sharing, 'copied'],
+  [() => !state.warned && (scenario.id !== 'album' || state.sharing), 'opened'],
+  [() => state.session, 'group'],
+  [() => state.copied, 'rerouted']
 ];
 
 function operation(choice) {
@@ -138,114 +249,124 @@ function operation(choice) {
     state.minutes++;
     if (step === choice.cost - 1) {
       choice.effect();
-      state.log.push(time() + '　' + choice.label);
+      state.log.push(time(state.minutes) + '　' + choice.label);
     }
-    for (const [minute, happens, key, message] of events) {
-      if (state.minutes === minute && happens()) {
-        state[key] = true;
-        state.log.push(time() + '　' + message);
-        alerts.push(message);
-      }
-    }
+    events.forEach(([happens, key], i) => {
+      if (state.minutes !== scenario.minutes[i] || !happens()) return;
+      const message = scenario.alerts[i];
+      state[key] = true;
+      state.log.push(time(state.minutes) + '　' + message);
+      alerts.push(message);
+    });
   }
   banner.textContent = alerts.join(' ');
+  if (alerts.length) playSound(true);
 }
 
 const status = (active, yes, no) => active ? yes : no;
-const metrics = () => card('流出した架空データ', state.copied ? '氏名・メールアドレス・配送先' : '氏名・メールアドレス') +
+const metrics = () => card('流出した架空データ', state.copied ? scenario.copied.join('・') : scenario.copied[0]) +
   card('友だち・グループへの影響', [
-    'ミオに不審なDMが1通届いた',
-    state.opened ? 'ミオがリンクを開いた' : state.warned && 'ミオに警告を送った',
-    state.group && '班のグループにも不審なDMが届いた'
+    scenario.report[0],
+    state.opened ? scenario.report[1] : state.warned ? scenario.friend + 'に注意を伝えた' : scenario.id === 'album' && !state.sharing && '公開リンクは無効になっている',
+    state.group && scenario.report[2]
   ].filter(Boolean).join('<br>')) +
-  card('荷物への影響', state.rerouted ? status(state.restored,'置き配に変更された後、対面受け取りに復元','置き配に変更されたまま') : '対面受け取りのまま') +
+  card(scenario.consequence.issue, state.rerouted
+    ? status(state.restored, scenario.consequence.restored, scenario.consequence.changed)
+    : scenario.consequence.initial) +
   card('終了時の状態', [
     status(state.session,'未登録端末が利用中','未登録端末をログアウト済み'),
     status(state.sharing,'共有権限が有効','共有権限を取り消し済み'),
     '認証情報の更新 ' + status(state.changed,'済み','未実施'),
     '多要素認証 ' + status(state.mfa,'有効','無効'),
+    !state.warned && scenario.friend + 'への連絡がまだです',
     '流出済みデータのコピーは残っています'
-  ].join('<br>'));
+  ].filter(Boolean).join('<br>'));
 
 const screens = {
-  intro: () => scene('CYBER TRACE','放課後のなりすまし',
-    '<p>友だちのスマホに、あなたの名前で知らないDMが届いた。広がる前に、何を止める？</p>' +
-    card('操作のしかた','アプリや履歴は好きな順で確認できます。警告の送信や設定変更には、物語の中で1〜2分かかります。読む間に時間は進みません。同じ時刻なら対処が先に反映されます。') +
-    '<p class="lead">登場人物・アカウント・荷物はすべて架空です。</p>',[{label:'ミオの通知を開く',run:start}]),
-  lock: () => scene('ロック画面','放課後','<div class="clock">16:42</div>' + card('ミオ　たった今','さっきのDM、ユウが送ったの？'),[link('ミオの通知を開く','dm'),link('ロックを解除','home')]),
+  intro: () => scene('CYBER TRACE', scenario.title,
+    storyPhoto('') + '<p>' + scenario.intro + '</p>' +
+    card('操作のしかた','アプリや履歴は好きな順で確認できます。連絡や対処には、物語の中で1〜2分かかります。読む間に時間は進みません。同じ時刻なら対処が先に反映されます。'),
+    [{label:scenario.friend + 'の通知を開く', run:start}]),
+  lock: () => scene('ロック画面','新着通知','<div class="clock">' + time(state.minutes) + '</div>' +
+    card(scenario.friend + '　たった今',scenario.first),
+    [link(scenario.friend + 'の通知を開く','dm'),link('ロックを解除','home')]),
   home: () => scene('ホーム','青空ユウ',
-    `<div class="clock">${time()}</div><p class="lead">放課後 · 通知センターとアプリを開けます</p>`,
-    [link('▤ 通知','notices'),link('✉ メッセージ','messages'),link('◉ アカウント','account'),link('⚙ 設定','settings'),link('▣ 配送','delivery'),link('✓ 対応状況','summary')]),
+    `<div class="clock">${time(state.minutes)}</div>`,
+    [link('▤ 通知','notices'),link('✉ メッセージ','messages'),link('◉ アカウント','account'),link('⚙ 設定','settings'),link(scenario.consequence.icon,'delivery'),link('✓ 対応状況','summary')]),
   notices: () => scene('通知センター','最近の通知',
-    card('16:42　ミオ','さっきのDM、ユウが送ったの？') +
-    card('16:41　アカウント','登録されていない端末がログインしました。') +
-    card('16:39　設定','配送確認サービスがプロフィールへのアクセスを開始しました。'),
-    [link('ミオとの会話','dm'),link('ログイン通知','login'),link('共有履歴','privacy')]),
+    card(scenario.time + '　' + scenario.friend,scenario.first) +
+    card(time(-1) + '　アカウント','登録されていない端末がログインしました。') +
+    card(time(-3) + '　設定',scenario.service + 'がデータへのアクセスを開始しました。'),
+    [link(scenario.friend + 'との会話','dm'),link('ログイン通知','login'),link('共有履歴','privacy')]),
   messages: () => scene('メッセージ','受信箱',
-    card('ミオ',state.opened ? 'ごめん、リンク開いちゃった。' : 'さっきのDM、ユウが送ったの？') +
-    card('制作班',state.group ? 'ユウから全員に届いてる。これ何？' : 'レン：明日の提出、忘れないでね。'),
-    [link('ミオとの会話','dm'),link('制作班のグループ','group'),link('自分の送信履歴','sent')]),
-  dm: () => scene('メッセージ','ミオ',
-    bubble('さっきのDM、ユウが送ったの？') + bubble('「提出の確認だけお願い」って。今なら見られるけど。') +
-    (state.opened ? bubble('ごめん、リンク開いちゃった。何も入力してない。') : '') +
-    (state.warned ? bubble('私の送信じゃないよ。リンクは開かないで。',true) + bubble(state.opened ? 'わかった。もう閉じたよ。' : '了解。開かずに消しておくね。') : ''),
-    [...(!state.warned ? [op('「リンクを開かないで」と送る（1分）',1,()=>{state.warned=true;},'dm')] : []),link('問題のDMを確認','sent'),link('ホームへ','home')]),
+    card(scenario.friend,state.opened ? scenario.openedReply : scenario.first) +
+    card(scenario.group,state.group ? 'ユウから全員に届いてる。これ何？' : scenario.normal),
+    [link(scenario.friend + 'との会話','dm'),link(scenario.group + 'のグループ','group'),link('自分の送信履歴','sent')]),
+  dm: () => scene('メッセージ',scenario.friend,
+    bubble(scenario.first) + bubble(scenario.follow) +
+    (state.opened ? bubble(scenario.openedReply) : '') +
+    (state.warned ? bubble(scenario.warning,true) + bubble(state.opened ? 'わかった。これ以上は広めないよ。' : scenario.reaction) : ''),
+    [...(!state.warned ? [op('注意を伝える（1分）',1,()=>{state.warned=true;},'dm')] : []),link('問題のメッセージを確認','sent'),link('ホームへ','home')]),
   sent: () => scene('メッセージ','送信履歴',
-    card('16:42　ミオ宛て','提出の確認だけお願い ［架空のリンク］') +
-    card('送信元の端末','未登録の端末 · 16:41にログイン') +
-    (state.group ? card('16:46　制作班宛て','同じ内容がグループに送られました。') : ''),
-    [link('送信元の端末を見る','devices'),link('制作班のグループ','group')]),
-  group: () => scene('メッセージ','制作班',
-    bubble('レン：明日の提出、忘れないでね。') +
-    (state.group ? bubble('ユウ：提出の確認だけお願い ［架空のリンク］') + bubble('レン：ユウから全員に届いてる。これ何？') : ''),
+    card(scenario.time + '　' + scenario.friend + '宛て',scenario.bait) +
+    card('送信元の端末','未登録の端末 · ' + time(-1) + 'にログイン') +
+    (state.group ? card(time(scenario.minutes[2]) + '　' + scenario.group + '宛て','同じ内容がグループに送られました。') : ''),
+    [link('送信元の端末を見る','devices'),link(scenario.group + 'のグループ','group')]),
+  group: () => scene('メッセージ',scenario.group,
+    bubble(scenario.normal) +
+    (state.group ? bubble('ユウ：' + scenario.bait) + bubble('ユウから全員に届いてる。これ何？') : ''),
     [link('送信履歴','sent'),link('受信箱','messages')]),
   account: () => scene('アカウント','青空ユウ',
     card('@aozora_demo','登録済みの端末 2台' + (state.session ? ' · 未登録 1台' : '')),
     [link('ログイン履歴','login'),link('利用中の端末','devices'),link('認証情報','password'),link('多要素認証','mfa')]),
   login: () => scene('アカウント','ログイン履歴',
-    card('16:41　未登録の端末',state.session ? '現在もログイン中。' : 'セッションを終了しました。') +
-    card('15:08　スマートフォン','この端末 · 青空ユウ'),
+    card(time(-1) + '　未登録の端末',state.session ? '現在もログイン中。' : 'セッションを終了しました。') +
+    card(time(-94) + '　スマートフォン','この端末 · 青空ユウ'),
     [link('利用中の端末','devices')]),
   devices: () => scene('アカウント','利用中の端末',
     card('スマートフォン','この端末') + card('Windows PC','登録済み') +
     card('未登録の端末',state.session ? '利用中 · 送信履歴に記録あり' : 'ログアウト済み'),
     [link('未登録端末の詳細','session')]),
   session: () => scene('アカウント','未登録端末の詳細',
-    card('16:41　セッション',state.session ? 'この端末はまだアカウントを使えます。ログアウトすると今の利用を止められます。' : 'この端末の利用は停止しました。'),
+    card(time(-1) + '　セッション',state.session ? 'この端末はまだアカウントを使えます。ログアウトすると今の利用を止められます。' : 'この端末の利用は停止しました。'),
     [...(state.session ? [op('未登録端末をログアウト（2分）',2,()=>{state.session=false;},'session')] : []),link('認証情報を確認','password')]),
   settings: () => scene('設定','プライバシーとセキュリティ',
-    card('プロフィールの共有',state.sharing ? '許可中のサービスが1件あります。' : '許可中のサービスはありません。'),
+    card('データの共有',state.sharing ? '許可中のサービスが1件あります。' : '許可中のサービスはありません。'),
     [link('共有履歴','privacy'),link('認証情報','password'),link('多要素認証','mfa')]),
   privacy: () => scene('設定','共有履歴',
-    card('16:39　配送確認サービス','氏名・メールアドレスのコピーが作成されました。' + (state.copied ? '配送先も取得されました。' : '配送先はまだ取得されていません。')),
-    [link('配送確認サービスの権限','permission')]),
-  permission: () => scene('設定','配送確認サービス',
-    card('プロフィールへのアクセス',state.sharing ? '許可中。権限を取り消すと追加アクセスを止められます。' : '共有権限は無効です。'),
-    state.sharing ? [op('共有権限を取り消す（1分）',1,()=>{state.sharing=false;},'permission')] : [link('対応状況','summary')]),
+    card(time(-3) + '　' + scenario.service,scenario.copied[0] + 'のコピーが作成されました。' +
+      (state.copied ? scenario.copied[1] + 'も取得されました。' : scenario.copied[1] + 'はまだ取得されていません。')),
+    [link(scenario.service + 'の権限','permission')]),
+  permission: () => scene('設定',scenario.service,
+    card(scenario.permission,state.sharing ? '許可中。権限を取り消すと追加アクセスを止められます。' : '共有権限は無効です。'),
+    state.sharing ? [op((scenario.stopSharing || '共有権限を取り消す') + '（1分）',1,()=>{state.sharing=false;},'permission')] : [link('対応状況','summary')]),
   password: () => scene('アカウント','認証情報',
     card('更新状況',state.changed ? '架空の認証情報を更新しました。' : '今後のログインに使う架空の認証情報を更新できます。現在の端末セッションは端末一覧から終了できます。'),
     [...(!state.changed ? [op('架空の認証情報を更新（1分）',1,()=>{state.changed=true;},'password')] : []),link('多要素認証','mfa')]),
   mfa: () => scene('アカウント','多要素認証',
     card('追加の本人確認',state.mfa ? '有効。今後のログインに本人確認が必要です。' : '無効。登録済み端末で本人確認できるようにします。'),
     !state.mfa ? [op('多要素認証を有効化（1分）',1,()=>{state.mfa=true;},'mfa')] : [link('対応状況','summary')]),
-  delivery: () => scene('配送アプリ','注文 DEMO-204',
-    card('荷物は配達中',state.rerouted && !state.restored ? '受け取り方法が置き配に変更されました。' : '対面で受け取り · デモ地区 A'),
-    [link('受け取り方法','parcel')]),
-  parcel: () => scene('配送アプリ','受け取り方法',
-    card('現在の設定',state.rerouted && !state.restored ? '置き配 · 16:48に変更' : '対面で受け取り'),
-    state.rerouted && !state.restored ? [op('対面での受け取りに戻す（1分）',1,()=>{state.restored=true;},'parcel')] : [link('対応状況','summary')]),
+  delivery: () => scene(scenario.consequence.app,scenario.consequence.title,
+    storyPhoto(scenario.consequence.picture) +
+    card(scenario.consequence.detail,state.rerouted && !state.restored ? scenario.consequence.changed : scenario.consequence.initial),
+    [link(scenario.consequence.detail,'parcel')]),
+  parcel: () => scene(scenario.consequence.app,scenario.consequence.detail,
+    card('現在の設定',state.rerouted && !state.restored ? time(scenario.minutes[3]) + '　' + scenario.consequence.changed : scenario.consequence.initial),
+    state.rerouted && !state.restored
+      ? [op(scenario.consequence.fix + '（1分）',1,()=>{state.restored=true;},'parcel')]
+      : [link('対応状況','summary')]),
   summary: () => scene('対応状況','いま残っている問題', metrics() +
-    ((!state.copied || state.minutes >= 6) ? '' : '<p class="lead">配送先のコピーが残っており、配送設定に影響する可能性があります。</p>'),
+    (state.copied && state.minutes < scenario.minutes[3] ? '<p class="lead">' + scenario.consequence.pending + '</p>' : ''),
     [link('ホームへ戻る','home'),link('結果を確定する','finish')]),
   finish: () => scene('対応状況','この時点で体験を終了しますか？',
     '<p>現在の被害と対処がレポートに記録されます。対応が残っている場合は、ホームに戻って続けられます。</p>',
     [link('対応を続ける','home'),link('被害レポートを開く','report')]),
   report: () => scene('被害レポート', state.opened || state.group || state.rerouted
-    ? '被害の通知が届いた' : state.copied || state.sharing || state.session
+    ? '被害の通知が届いた' : state.copied || state.sharing || state.session || !state.warned
     ? 'まだ残っている被害がある' : '拡大前に食い止めた',
     metrics() + card('時間と対処の記録','<ol>' + state.log.map(entry => '<li>' + entry + '</li>').join('') + '</ol>') +
-    card('振り返り','共有の取り消しは追加の情報取得を止め、端末のログアウトは利用中のセッションを終了します。友だちへの警告も、リンクを開く前に届ける必要があります。'),
-    [{label:'別の順番でやり直す',run:start}])
+    card('振り返り',scenario.takeaway),
+    [{label:'別の順番でやり直す',run:start}, {label:'別のシナリオを選ぶ',run:showPicker}])
 };
 
 function navigate(target) {
@@ -259,7 +380,7 @@ function navigate(target) {
 
 function render() {
   const view = screens[current]();
-  document.querySelector('#time').textContent = state ? time() : '16:42';
+  document.querySelector('#time').textContent = state ? time(state.minutes) : scenario.time;
   document.querySelector('#app-name').textContent = view.app;
   document.querySelector('#budget').textContent = state && current !== 'report' ? '発生から ' + state.minutes + ' 分' : '';
   const terminal = current === 'intro' || current === 'report';
@@ -292,11 +413,41 @@ document.querySelector('#back').addEventListener('click', () => {
   render();
 });
 document.querySelector('#home').addEventListener('click', () => navigate('home'));
-document.querySelector('#begin').addEventListener('click', () => {
-  document.querySelector('#purpose').hidden = true;
-  document.querySelector('#simulator').hidden = false;
-  render();
+document.querySelector('#begin').addEventListener('click', showPicker);
+document.querySelector('#purpose-back').addEventListener('click', () => {
+  picker.hidden = true;
+  purpose.hidden = false;
+  document.querySelector('#begin').focus();
 });
+document.querySelector('#themes').addEventListener('click', () => {
+  if (state && current !== 'report' && !window.confirm('シナリオ選択に戻りますか？ 今回の進行はリセットされます。')) return;
+  showPicker();
+});
+for (const choice of scenarios) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'theme-card';
+  button.dataset.theme = choice.id;
+  button.innerHTML = `<img src="${photo(choice)}" alt="" width="512" height="1024">
+    <span class="category">${choice.category}</span><strong>${choice.title}</strong>
+    <span class="hook">${choice.intro}</span><span class="theme-trigger" aria-hidden="true">選択する</span>`;
+  button.addEventListener('click', () => selectScenario(choice));
+  document.querySelector('#theme-cards').append(button);
+}
+const soundButtons = document.querySelectorAll('.sound');
+soundButtons.forEach(button => button.addEventListener('click', () => {
+  sound = !sound;
+  soundButtons.forEach(toggle => {
+    toggle.setAttribute('aria-pressed', String(sound));
+    toggle.textContent = '効果音 ' + (sound ? 'オン' : 'オフ');
+  });
+  if (sound) playSound();
+  else if (audio) audio.suspend().catch(() => {});
+}));
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (button && !button.classList.contains('sound')) playSound();
+}, true);
 </script>
 </body>
 </html>
