@@ -146,6 +146,9 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
 .dock{gap:3px}
 .dock #home{background:#e3eaf3;font-weight:750}
 @media(max-width:760px){.phone{border:0;box-shadow:none}.phone .status{padding-top:max(12px,env(safe-area-inset-top))}}
+.audio-controls{display:flex;gap:8px;flex-wrap:wrap}
+.music[aria-pressed="true"]{font-weight:750}
+.report-top .music{min-height:44px;background:var(--report-accent);color:white}
 </style>
 <link rel="stylesheet" href="phone.css">
 <link rel="stylesheet" href="report.css">
@@ -164,7 +167,10 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
 <main class="theme-picker" id="theme-picker" hidden>
   <div class="theme-header">
     <div class="wordmark">CYBER TRACE</div>
-    <button type="button" class="choice-back sound" aria-pressed="true">効果音 オン</button>
+    <div class="audio-controls">
+      <button type="button" class="choice-back music" aria-label="BGM" aria-pressed="true">BGM オン</button>
+      <button type="button" class="choice-back sound" aria-pressed="true">効果音 オン</button>
+    </div>
   </div>
   <h1 tabindex="-1">シナリオを選ぶ</h1>
   <p>調べる順番は自由。対処するたびに作中の時間が進みます。</p>
@@ -187,6 +193,7 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
       <button type="button" id="home">ホーム</button>
       <button type="button" id="initial-shortcut">初動メニュー</button>
       <button type="button" id="themes">シナリオ</button>
+      <button type="button" class="music" aria-label="BGM" aria-pressed="true">BGM オン</button>
       <button type="button" class="sound" aria-pressed="true">効果音 オン</button>
     </div><div class="grip" aria-hidden="true"></div></footer>
   </section>
@@ -196,6 +203,7 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
     <header class="report-top">
       <span class="wordmark">CYBER TRACE</span>
       <span id="report-scenario"></span>
+      <button type="button" class="choice-back music" aria-label="BGM" aria-pressed="true">BGM オン</button>
     </header>
     <div class="report-hero">
       <div>
@@ -229,6 +237,7 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
 <script src="aftermath.js"></script>
 <script src="game.js"></script>
 <script src="initial.js"></script>
+<script src="bgm.js"></script>
 <script>
 'use strict';
 const content = document.querySelector('#content');
@@ -245,6 +254,7 @@ const simulator = document.querySelector('#simulator');
 const reportPage = document.querySelector('#report-page');
 let scenario, state, current = 'intro', stack = [];
 let sound = true;
+let musicEnabled = true;
 let audio;
 
 function playSound(notification = false) {
@@ -278,6 +288,7 @@ const storyPhoto = caption => `<figure class="story-photo"><img src="${photo(sce
 
 function selectScenario(choice) {
   scenario = choice;
+  bgm.setScene(choice.id);
   state = undefined;
   current = 'intro';
   stack = [];
@@ -298,6 +309,8 @@ function selectScenario(choice) {
 }
 
 function showPicker() {
+  bgm.setScene('menu');
+  bgm.setEnabled(musicEnabled);
   purpose.hidden = true;
   simulator.hidden = true;
   reportPage.hidden = true;
@@ -307,6 +320,7 @@ function showPicker() {
 }
 
 function start() {
+  bgm.setScene(scenario.id);
   state = {
     minutes:0, warned:false, session:true, sharing:true, changed:false, mfa:false,
     restored:false, copied:false, opened:false, group:false, rerouted:false,
@@ -591,6 +605,7 @@ function showReport() {
   reportPage.hidden = false;
   window.scrollTo(0, 0);
   document.querySelector('#report-title').focus({preventScroll:true});
+  bgm.setScene('report');
 }
 
 function navigate(target) {
@@ -717,6 +732,7 @@ document.querySelector('#report-themes').addEventListener('click', showPicker);
 banner.addEventListener('click', () => navigate('notices'));
 document.querySelector('#begin').addEventListener('click', showPicker);
 document.querySelector('#purpose-back').addEventListener('click', () => {
+  bgm.setEnabled(false);
   picker.hidden = true;
   purpose.hidden = false;
   document.querySelector('#begin').focus();
@@ -745,6 +761,15 @@ soundButtons.forEach(button => button.addEventListener('click', () => {
   });
   if (sound) playSound();
   else if (audio) audio.suspend().catch(() => {});
+}));
+const musicButtons = document.querySelectorAll('.music');
+musicButtons.forEach(button => button.addEventListener('click', () => {
+  musicEnabled = !musicEnabled;
+  bgm.setEnabled(musicEnabled);
+  musicButtons.forEach(toggle => {
+    toggle.setAttribute('aria-pressed', String(musicEnabled));
+    toggle.textContent = 'BGM ' + (musicEnabled ? 'オン' : 'オフ');
+  });
 }));
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
