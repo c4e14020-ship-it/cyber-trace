@@ -114,8 +114,8 @@ function initialResponseActions() {
 function initialOptions() {
   const actions = initialResponseActions();
   return {
-    available: [actions.reply, actions.revoke, actions.stop, actions.extra, actions.risk, actions.review].filter(choice=>choice && !choice.completed),
-    done: [actions.reply, actions.revoke, actions.stop, actions.extra].filter(choice=>choice.completed)
+    available: [actions.reply, state.compromised && actions.revoke, actions.stop, actions.extra, actions.risk, actions.review].filter(choice=>choice && !choice.completed),
+    done: [actions.reply, state.compromised && actions.revoke, actions.stop, actions.extra].filter(choice=>choice?.completed)
   };
 }
 

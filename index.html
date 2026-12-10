@@ -146,12 +146,14 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
 .dock{gap:3px}
 .dock #home{background:#e3eaf3;font-weight:750}
 @media(max-width:760px){.phone{border:0;box-shadow:none}.phone .status{padding-top:max(12px,env(safe-area-inset-top))}}
+.phone-daily{margin:12px 4px 20px;color:#fff;background:#111d30c9;border-radius:14px;padding:12px;font-size:14px}
 .audio-controls{display:flex;gap:8px;flex-wrap:wrap}
 .music[aria-pressed="true"]{font-weight:750}
 .report-top .music{min-height:44px;background:var(--report-accent);color:white}
 </style>
 <link rel="stylesheet" href="phone.css">
 <link rel="stylesheet" href="report.css">
+<link rel="stylesheet" href="survey.css">
 </head>
 <body>
 <main class="purpose-wrap" id="purpose">
@@ -198,6 +200,7 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
     </div><div class="grip" aria-hidden="true"></div></footer>
   </section>
 </main>
+<main id="survey-page" class="survey-page" hidden></main>
 <main id="report-page" class="report-page" hidden>
   <div class="report-shell">
     <header class="report-top">
@@ -213,6 +216,7 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
       </div>
       <img class="report-image" id="report-image" alt="" width="512" height="1024">
     </div>
+    <div id="report-impact"></div>
     <div class="report-grid">
       <section class="report-panel" aria-labelledby="first-response">
         <h2 id="first-response">最初の対応を終えた時点</h2>
@@ -227,6 +231,7 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
       <h2 id="report-history-label">通知と対応の記録</h2>
       <div id="report-history"></div>
     </section>
+    <div id="report-survey"></div>
     <div class="report-actions">
       <button class="action" type="button" id="report-retry">別の順番でやり直す</button>
       <button class="action secondary" type="button" id="report-themes">別のシナリオを選ぶ</button>
@@ -238,12 +243,17 @@ ul,ol{padding-left:1.3em;margin:6px 0;font-size:14px;line-height:1.65}
 <script src="game.js"></script>
 <script src="initial.js"></script>
 <script src="bgm.js"></script>
+<script src="prologue.js"></script>
+<script src="phone-apps.js"></script>
+<script src="impact.js"></script>
+<script src="impact-model.js"></script>
+<script src="survey.js"></script>
 <script>
 'use strict';
 const content = document.querySelector('#content');
 const banner = document.querySelector('#banner');
 const card = (title, text) => `<section class="card"><h3>${title}</h3><p>${text}</p></section>`;
-const riskFeedback = text => `<p class="initial-feedback initial-risk"><strong>被害が広がりました</strong><br>${text}</p>`;
+const riskFeedback = text => `<p class="initial-feedback initial-risk">${text}</p>`;
 const bubble = (text, sent = false) => `<div class="bubble ${sent ? 'sent' : ''}">${text}</div>`;
 const scene = (app, title, body, actions = []) => ({app,title,body,actions});
 const link = (label, target) => ({label,target});
@@ -298,7 +308,7 @@ function selectScenario(choice) {
   document.querySelector('#incident-live').textContent = '';
   simulator.querySelector('.phone').dataset.scenario = choice.id;
   document.querySelector('#stage-title').textContent = choice.title;
-  document.querySelector('#stage-intro').textContent = choice.intro;
+  document.querySelector('#stage-intro').textContent = prologues[choice.id].homeText;
   const image = document.querySelector('#stage-art');
   image.src = photo(choice);
   image.alt = choice.alt;
@@ -320,13 +330,20 @@ function showPicker() {
   picker.querySelector('h1').focus({preventScroll:true});
 }
 
+function offerStart() {
+  learningSurvey.reset();
+  simulator.hidden = true;
+  reportPage.hidden = true;
+  learningSurvey.open('before', {onDone:start,onSkip:start});
+}
+
 function start() {
   bgm.setScene(scenario.id);
   state = {
-    minutes:0, warned:false, session:true, sharing:true, changed:false, mfa:false,
+    phase:'prologue', leaked:false, compromised:false, minutes:0, warned:false, session:false, sharing:false, changed:false, mfa:false,
     restored:false, copied:false, opened:false, group:false, rerouted:false,
     teamWarned:false, teamJoined:false, reported:false, clues:new Set(), notifications:[], unread:0,
-    feedback:null, initialRisk:null, initialRiskMinute:null, groupMinute:null, initialDeliveryHold:false, initialAlbumRecord:false, aftermath:null, log:[scenario.time + '　' + scenario.report[0]]
+    feedback:null, initialRisk:null, initialRiskMinute:null, groupMinute:null, initialDeliveryHold:false, initialAlbumRecord:false, aftermath:null, log:[prologues[scenario.id].time + '　日常の操作を開始']
   };
   stack = [];
   current = 'lock';
@@ -340,6 +357,26 @@ function start() {
   playSound(true);
 }
 
+function resolvePrologue(result) {
+  const {leaked, action, evidence} = result;
+  state.leaked = leaked;
+  state.compromised = leaked && scenario.id !== 'album';
+  state.session = state.compromised;
+  state.sharing = leaked;
+  state.prologueEvidence = evidence;
+  state.log.push(prologues[scenario.id].time + '　' + action);
+  state.phase = leaked ? 'incident' : 'closed';
+  stack = [];
+  if (leaked) {
+    state.log.push(time() + '　' + scenario.report[0]);
+    current = 'lock';
+  } else {
+    current = 'prologue-closed';
+  }
+  render();
+  if (leaked) playSound(true);
+}
+
 function time(offset = 0) {
   const [hour, startMinute] = scenario.time.split(':').map(Number);
   const minute = hour * 60 + startMinute + offset;
@@ -349,7 +386,7 @@ function time(offset = 0) {
 const events = [
   [() => state.sharing, 'copied'],
   [() => !state.warned && (scenario.id !== 'album' || state.sharing), 'opened'],
-  [() => state.session, 'group'],
+  [() => scenario.id === 'album' ? state.sharing && state.opened : state.session, 'group'],
   [() => state.copied && !state.initialDeliveryHold, 'rerouted']
 ];
 
@@ -376,6 +413,7 @@ function incidentsDue() {
     events.forEach(([happens, key], i) => {
       if (state.minutes !== scenario.minutes[i] || !happens()) return;
       state[key] = true;
+      if (key === 'group') state.groupMinute = state.minutes;
       alerts.push(incident(scenario.alerts[i], ['privacy','dm','group','delivery'][i]));
     });
   }
@@ -411,7 +449,7 @@ const metrics = () => card('流出した架空データ', state.copied ? scenari
     ? status(state.restored, scenario.consequence.restored, scenario.consequence.changed)
     : scenario.consequence.initial) +
   card('アカウントと共有の状態', [
-    status(state.session,'未登録端末が利用中','未登録端末をログアウト済み'),
+    state.compromised ? status(state.session,'未登録端末が利用中','未登録端末をログアウト済み') : '不正ログインは確認されていません',
     status(state.sharing,'共有権限が有効','共有権限を取り消し済み'),
     '認証情報の更新 ' + status(state.changed,'済み','未実施'),
     '多要素認証 ' + status(state.mfa,'有効','無効'),
@@ -421,36 +459,42 @@ const metrics = () => card('流出した架空データ', state.copied ? scenari
 
 const screens = {
   intro: () => scene('CYBER TRACE', scenario.title,
-    storyPhoto('') + '<p>' + scenario.intro + '</p>' +
-    card('操作のしかた','通知や履歴は自由に見られます。「＋1分」「＋2分」が付いた操作だけ、作中の時間が進みます。どのアプリからでも、下の「初動メニュー」でほかの対処を選べます。'),
-    [{label:'スマホを開く', run:start}]),
+    storyPhoto('') + '<p>' + prologues[scenario.id].homeText + '</p>' +
+    card('操作のしかた','通知やアプリを開き、必要な操作を探してください。所要時間が付いた操作では、作中の時間が進みます。'),
+    [{label:'スマホを開く', run:offerStart}]),
+  'prologue-closed': () => scene('通知センター','今日の記録',
+    card('操作が完了しました','その後、この操作に関する新着通知は届きませんでした。'),
+    [{label:'体験を終える',run:offerReport}]),
   lock: () => scene('ロック画面','新着通知',
-    '<div class="clock">' + time(state.minutes) + '</div>',
+    '<div class="clock">' + (state.phase === 'prologue' ? prologues[scenario.id].time : time(state.minutes)) + '</div>',
     [
-      {...link(scenario.friend + 'の通知を開く','dm'), preview:scenario.first, sender:scenario.friend},
+      state.phase === 'prologue'
+        ? {...link('日常の通知を開く','prologue-message'), preview:prologues[scenario.id].message, sender:prologues[scenario.id].notice}
+        : {...link(scenario.friend + 'の通知を開く','dm'), preview:scenario.first, sender:scenario.friend},
       link('ロックを解除','home')
     ]),
-  home: () => scene('ホーム','ホーム','',
-    [
-      {...link('通知','notices'),icon:'◉',color:'blue',unread:state.unread},
-      {...link('メッセージ','messages'),icon:'',color:'green'},
-      {...link('アカウント','account'),icon:'',color:'violet'},
-      {...link('設定','settings'),icon:'⚙︎',color:'gray'},
-      {...link(scenario.consequence.icon.split(' ')[1],'delivery'),icon:scenario.consequence.icon[0],color:'orange'},
-      {...link('対応状況','summary'),icon:'✓',color:'teal'}
-    ]),
-  notices: () => scene('通知センター','最近の通知',
-    card(scenario.time + '　' + scenario.friend,scenario.first) +
-    card(time(-1) + '　アカウント','登録されていない端末がログインしました。') +
-    card(time(-3) + '　設定',scenario.service + 'がデータへのアクセスを開始しました。'),
-    [
-      ...state.notifications.map(({message,target,time}) => ({...link('通知の詳細を開く',target),preview:message,sender:time})),
-      link(scenario.friend + 'との会話','dm'),link('ログイン通知','login'),link('共有履歴','privacy')
-    ]),
-  messages: () => scene('メッセージ','受信箱',
-    card(scenario.friend,state.opened ? scenario.openedReply : scenario.first) +
-    card(scenario.group,state.group ? 'ユウから全員に届いてる。これ何？' : scenario.normal),
-    [link(scenario.friend + 'との会話','dm'),link(scenario.group + 'のグループ','group'),link('自分の送信履歴','sent')]),
+  home: () => {
+    const daily = state.phase === 'prologue';
+    const story = prologues[scenario.id];
+    const primary = daily ? {...link(story.app,story.official),icon:story.appIcon,color:'orange'}
+      : {...link(scenario.id === 'album' ? 'アルバム共有' : scenario.consequence.icon.split(' ')[1],'delivery'),icon:scenario.consequence.icon[0],color:'orange'};
+    return scene('ホーム','ホーム',daily ? '<p class="phone-daily">' + story.homeText + '</p>' : '',
+      [
+        {...link('通知','notices'),icon:'◉',color:'blue',unread:state.unread || daily},
+        {...link('メッセージ','messages'),icon:'',color:'green'},
+        {...link('SNS','sns'),icon:'♧',color:'teal'},
+        {...link('写真','photos'),icon:'▧',color:'orange'},
+        primary,
+        {...link('設定','settings'),icon:'⚙︎',color:'gray'},
+        ...(!daily ? [
+          {...link('アカウント','account'),icon:'',color:'violet'},
+          {...link('被害状況','impact'),icon:'◎',color:'blue'},
+          {...link('対応状況','summary'),icon:'✓',color:'teal'}
+        ] : [])
+      ]);
+  },
+  impact: () => scene('対応状況','被害状況',
+    impactReport(buildImpact(scenario,state),{live:true}),[link('対応の一覧を開く','summary')]),
   dm: () => scene('メッセージ',scenario.friend,
     chatStamp(scenario.time) + bubble(scenario.first) + bubble(scenario.follow) +
     (state.opened ? bubble(scenario.openedReply) : '') +
@@ -458,12 +502,12 @@ const screens = {
     []),
   sent: () => scene('メッセージ','送信履歴',
     card(scenario.time + '　' + scenario.friend + '宛て',scenario.bait) +
-    card('送信元の端末','未登録の端末 · ' + time(-1) + 'にログイン') +
+    card('共有の経路',state.compromised ? '未登録端末のセッションから送信' : '作成してナオに送信した公開リンク') +
     (state.group ? card(time(scenario.minutes[2]) + '　' + scenario.group + '宛て','同じ内容がグループに送られました。') : ''),
-    [link('送信元の端末を見る','devices'),link(scenario.group + 'のグループ','group')]),
+    [state.compromised ? link('送信元の端末を見る','devices') : link('共有設定を確認','permission'),link(scenario.group + 'のグループ','group')]),
   group: () => scene('メッセージ',scenario.group,
     chatStamp(state.group ? time(scenario.minutes[2]) : scenario.time) + bubble(scenario.normal) +
-    (state.group ? bubble('ユウ：' + scenario.bait) + bubble('ユウから全員に届いてる。これ何？') : '') +
+    (state.group ? (scenario.id === 'album' ? bubble('メンバー：公開リンクがここにも転送されてきた。') : bubble('ユウ：' + scenario.bait) + bubble('ユウから全員に届いてる。これ何？')) : '') +
     (state.initialRisk ? chatStamp(time(state.initialRiskMinute)) + bubble(state.initialRisk === 'school'
       ? 'レン：スクショ、別の班にも見せた。ミオの連絡先も写ってるよ。'
       : 'サークルのメンバー：リンクを別の人に回したら、写真を保存したって。') : ''),
@@ -472,13 +516,13 @@ const screens = {
     card('@aozora_demo','登録済みの端末 2台' + (state.session ? ' · 未登録 1台' : '')),
     [link('ログイン履歴','login'),link('利用中の端末','devices'),link('認証情報','password'),link('多要素認証','mfa')]),
   login: () => scene('アカウント','ログイン履歴',
-    card(time(-1) + '　未登録の端末',state.session ? '現在もログイン中。' : 'セッションを終了しました。') +
+    (state.compromised ? card(time(-1) + '　未登録の端末',state.session ? '現在もログイン中。' : 'セッションを終了しました。') : '') +
     card(time(-94) + '　スマートフォン','この端末 · 青空ユウ'),
     [link('利用中の端末','devices')]),
   devices: () => scene('アカウント','利用中の端末',
     card('スマートフォン','この端末') + card('Windows PC','登録済み') +
-    card('未登録の端末',state.session ? '利用中 · 送信履歴に記録あり' : 'ログアウト済み'),
-    [link('未登録端末の詳細','session')]),
+    (state.compromised ? card('未登録の端末',state.session ? '利用中 · 送信履歴に記録あり' : 'ログアウト済み') : ''),
+    state.compromised ? [link('未登録端末の詳細','session')] : [link('共有設定を確認','permission')]),
   session: () => scene('アカウント','未登録端末の詳細',
     card(time(-1) + '　セッション',state.session ? 'この端末はまだアカウントを使えます。ログアウトすると今の利用を止められます。' : 'この端末の利用は停止しました。'),
     [...(state.session ? [initialResponseActions().revoke] : []),link('認証情報を確認','password')]),
@@ -486,7 +530,7 @@ const screens = {
     card('データの共有',state.sharing ? '許可中のサービスが1件あります。' : '許可中のサービスはありません。'),
     [link('共有履歴','privacy'),link('認証情報','password'),link('多要素認証','mfa')]),
   privacy: () => scene('設定','共有履歴',
-    card(time(-3) + '　' + scenario.service,scenario.copied[0] + 'のコピーが作成されました。' +
+    card(time(-3) + '　' + scenario.service,scenario.copied[0] + 'が閲覧されました。' +
       (state.copied ? scenario.copied[1] + 'も取得されました。' : scenario.copied[1] + 'はまだ取得されていません。')),
     [link(scenario.service + 'の権限','permission')]),
   permission: () => scene('設定',scenario.service,
@@ -510,7 +554,7 @@ const screens = {
   initial: () => scene('初動','最初の対応','<p>対処する順番は自由です。ひとつの操作ですべての被害が止まるわけではありません。</p>',[]),
   summary: () => scene('対応状況','いま残っている問題', '<div class="initial-review"></div>' + initialStatus() + metrics() + initialRiskReport() +
     (state.copied && state.minutes < scenario.minutes[3] ? '<p class="lead">' + scenario.consequence.pending + '</p>' : ''),
-    [link('ホームへ戻る','home')]),
+    [link('被害状況を詳しく見る','impact'),link('ホームへ戻る','home')]),
   finish: () => scene('対応状況','最初の対応を確認する',
     initialStatus() + card('ここまでの対応','「ほかの初動を選ぶ」から、対処を続けられます。次の場面に進むと、数分後に届いた通知を確認します。被害を受けた人への連絡や復旧は、そこから始まります。'),
     [{label:'その後の通知を確認する',run:beginAftermath},link('ほかの初動を選ぶ','initial')])
@@ -529,6 +573,7 @@ function beginAftermath() {
     decisions: [],
     initial: (scenario.id === 'game' ? card('チーム練習',gameLobbyStatus()) + gameReport() : metrics()) + initialRiskReport(),
     step: 0,
+    revealed: -1,
     reaction: '',
     notices: []
   };
@@ -568,9 +613,14 @@ function aftermathScene() {
       [
         {...link('対応を再開','aftermath-resume'),icon:'✓',color:'teal'},
         {...link('通知','aftermath-notices'),icon:'◉',color:'blue'},
-        {...link('対応記録','aftermath-log'),icon:'▤',color:'violet'}
+        {...link('対応記録','aftermath-log'),icon:'▤',color:'violet'},
+        {...link('SNS','sns'),icon:'♧',color:'teal'},
+        {...link('写真','photos'),icon:'▧',color:'orange'},
+        {...link('被害状況','impact'),icon:'◎',color:'blue'}
       ]);
   }
+  if (current === 'impact') return scene('対応状況','被害状況',
+    impactReport(buildImpact(scenario,state,true),{live:true}),[link('対応を再開','aftermath-resume')]);
   if (current === 'aftermath-notices') {
     const notifications = [...chapter.notices, ...state.notifications];
     return scene('通知センター','最近の通知',
@@ -586,28 +636,38 @@ function aftermathScene() {
   }
   if (current === 'aftermath-result') {
     const next = step ? [{...link('次の通知を開く','aftermath-step'),sender:step.app,preview:step.title}]
-      : [{label:'被害レポートを開く',run:showReport}];
+      : [{label:'体験を終える',run:offerReport}];
     return scene(chapter.reactionApp,'対応後の知らせ',
       progress + card('選んだ対応',chapter.action) + (chapter.riskyReaction
         ? riskFeedback(chapter.reaction)
         : bubble(chapter.reaction)),next);
   }
+  chapter.revealed = Math.max(chapter.revealed,chapter.step);
   return scene(step.app,step.title,progress + bubble(step.body(state,chapter.decisions)),
     step.options.map(option => ({ label:option.label, cost:option.cost ?? 1, episodeOption:option, step })));
 }
 
+function offerReport() {
+  simulator.hidden = true;
+  learningSurvey.open('after', {onDone:showReport,onSkip:showReport});
+}
+
 function showReport() {
   const chapter = state.aftermath;
-  const outcome = aftermaths[scenario.id].report(state,chapter.decisions);
+  const outcome = chapter ? aftermaths[scenario.id].report(state,chapter.decisions) : null;
+  const model = buildImpact(scenario,state,true);
   reportPage.dataset.scenario = scenario.id;
   document.querySelector('#report-scenario').textContent = scenario.title;
-  document.querySelector('#report-title').textContent = outcome.title;
-  document.querySelector('#report-summary').textContent = outcome.summary;
+  document.querySelector('#report-title').textContent = model.ending.title;
+  document.querySelector('#report-summary').textContent = model.ending.description;
   document.querySelector('#report-image').src = photo(scenario);
-  document.querySelector('#report-initial').innerHTML = chapter.initial;
-  document.querySelector('#report-aftermath').innerHTML =
-    outcome.sections.map(section => card(section.title,section.text)).join('') +
+  document.querySelector('#report-impact').innerHTML = impactReport(model);
+  document.querySelector('#report-initial').innerHTML = card('流出前に選んだ操作',state.prologueEvidence) + (chapter?.initial || '');
+  document.querySelector('#report-aftermath').innerHTML = (outcome
+    ? card(outcome.title,outcome.summary) + outcome.sections.map(section => card(section.title,section.text)).join('')
+    : card('経過','この体験では漏洩後の対応が必要になる出来事は発生しませんでした。')) +
     card('振り返り',scenario.takeaway);
+  document.querySelector('#report-survey').innerHTML = learningSurvey.comparison();
   document.querySelector('#report-history').innerHTML = timeline();
   simulator.hidden = true;
   reportPage.hidden = false;
@@ -630,8 +690,12 @@ function navigate(target) {
 function render() {
   if (current === 'notices') state.unread = 0;
   const recovery = Boolean(state?.aftermath);
-  const view = recovery ? aftermathScene() : (scenario.id === 'game' && gameScreens[current] || screens[current])();
-  document.querySelector('#time').textContent = state ? time(state.minutes) : scenario.time;
+  const prologue = state?.phase === 'prologue';
+  const showIncident = state?.phase === 'incident' && !recovery;
+  const phoneView = (prologue && prologues[scenario.id].screens[current]) ||
+    phoneAppScreens[current] || (showIncident && scenario.id === 'game' && gameScreens[current]) || screens[current];
+  const view = recovery && !phoneAppScreens[current] ? aftermathScene() : phoneView();
+  document.querySelector('#time').textContent = !state || prologue ? prologues[scenario.id].time : time(state.minutes);
   const phone = simulator.querySelector('.phone');
   const isHome = current === 'home' || current === 'aftermath-home';
   phone.dataset.view = isHome ? 'home' : current;
@@ -639,14 +703,14 @@ function render() {
   phone.dataset.recovery = String(recovery);
   phone.style.setProperty('--wallpaper', 'url(' + photo(scenario) + ')');
   document.querySelector('#app-name').textContent = view.app;
-  document.querySelector('#budget').textContent = state ? '発生から ' + state.minutes + ' 分' : '';
+  document.querySelector('#budget').textContent = state?.phase === 'incident' ? '発生から ' + state.minutes + ' 分' : '';
   document.querySelector('#back').hidden = current === 'intro' || recovery || !stack.length;
-  document.querySelector('#home').hidden = current === 'intro' || isHome;
+  document.querySelector('#home').hidden = current === 'intro' || state.phase === 'closed' || isHome;
   content.classList.toggle('wallpaper', isHome || current === 'lock');
-  document.querySelector('#initial-shortcut').hidden = !state || recovery || current === 'initial';
+  document.querySelector('#initial-shortcut').hidden = !showIncident || current === 'initial';
   const feedback = state?.feedback;
   const seenFeedback = !recovery && (feedback?.target === current || current === 'initial' && feedback);
-  const hasInitial = !recovery && (current === 'dm' || current === 'initial');
+  const hasInitial = showIncident && (current === 'dm' || current === 'initial');
   const initialArea = hasInitial ? `<section class="initial-options">
     <header class="initial-heading"><h3>${current === 'dm' ? 'ここから取れる対応' : '操作を選ぶ'}</h3>
       <p>時間の表示が付いた操作だけ、作中の時間が進みます。</p>
@@ -675,6 +739,12 @@ function render() {
     if (choice.preview) {
       button.className = 'notification';
       button.innerHTML = `<span class="notification-sender">${choice.sender}</span><span>${choice.preview}</span><small>${label}</small>`;
+      if (choice.appRow) {
+        const {icon,tone,stamp} = choice.appRow;
+        button.classList.add('app-list-row');
+        button.innerHTML = `<span class="app-row-icon ${tone}" aria-hidden="true">${icon}</span><span class="app-row-copy">
+          <span class="notification-sender">${choice.sender}</span><span>${choice.preview}</span><small>${label}</small></span>${stamp ? '<span class="app-row-stamp">' + stamp + '</span>' : ''}`;
+      }
     }
     if (initialPosition !== null) {
       button.className = 'initial-option';
@@ -730,12 +800,12 @@ document.querySelector('#back').addEventListener('click', () => {
 });
 document.querySelector('#home').addEventListener('click', () => {
   if (!state.aftermath) return navigate('home');
-  if (current !== 'aftermath-notices' && current !== 'aftermath-log') state.aftermath.resume = current;
+  if (['aftermath-start','aftermath-step','aftermath-result'].includes(current)) state.aftermath.resume = current;
   current = 'aftermath-home';
   render();
 });
 document.querySelector('#initial-shortcut').addEventListener('click', () => navigate('initial'));
-document.querySelector('#report-retry').addEventListener('click', start);
+document.querySelector('#report-retry').addEventListener('click', offerStart);
 document.querySelector('#report-themes').addEventListener('click', showPicker);
 banner.addEventListener('click', () => navigate('notices'));
 document.querySelector('#begin').addEventListener('click', showPicker);
@@ -756,7 +826,7 @@ for (const choice of scenarios) {
   button.dataset.theme = choice.id;
   button.innerHTML = `<img src="${photo(choice)}" alt="" width="512" height="1024">
     <span class="category">${choice.category}</span><strong>${choice.title}</strong>
-    <span class="hook">${choice.intro}</span><span class="theme-trigger" aria-hidden="true">選択する</span>`;
+    <span class="hook">${prologues[choice.id].homeText}</span><span class="theme-trigger" aria-hidden="true">選択する</span>`;
   button.addEventListener('click', () => selectScenario(choice));
   document.querySelector('#theme-cards').append(button);
 }

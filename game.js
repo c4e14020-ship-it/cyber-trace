@@ -78,9 +78,10 @@ const gameScreens = {
     [link('公式ロビーを確認する','delivery'),link('送信元の記録を見る','session'),pin('invite','evidence')]),
   group: () => scene('メッセージ','チームチャット',
     chatStamp(time(state.groupMinute ?? 0)) + bubble('ゲン：今日も公式ロビー集合で合ってる？') +
-    (state.group ? bubble(state.initialRisk === 'game'
-      ? 'ゲン：転送してくれた招待を見た。今日は交換ルームに集まるってこと？'
-      : '青空ユウ：練習はこっち。交換ルームに集合！') : '') +
+    (state.group && (!state.initialRisk || state.groupMinute !== state.initialRiskMinute)
+      ? bubble('青空ユウ：練習はこっち。交換ルームに集合！') : '') +
+    (state.initialRisk ? chatStamp(time(state.initialRiskMinute)) +
+      bubble('ゲン：転送してくれた招待を見た。今日は交換ルームに集まるってこと？') : '') +
     (state.teamJoined ? bubble('ゲン：交換ルームに来たけど知らない人がいる。今日は時間をずらそう。') : '') +
     (state.teamWarned ? bubble('交換ルームの招待は私の送信ではありません。公式ロビーに集合して。',true) +
       bubble('ゲン：了解。チームに共有するね。') : ''),
@@ -117,5 +118,5 @@ const gameScreens = {
     ]),
   summary: () => scene('対応状況','いま、どうなっている？',
     '<div class="initial-review"></div>' + initialStatus() + gameReport() + initialRiskReport() + card('チーム練習',gameLobbyStatus()),
-    [link('ソラとの会話','dm'),link('チームチャット','group')])
+    [link('ソラとの会話','dm'),link('チームチャット','group'),link('被害状況を詳しく見る','impact')])
 };
